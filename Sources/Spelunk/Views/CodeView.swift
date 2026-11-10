@@ -18,7 +18,7 @@ struct CodeView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView {
         let storage = NSTextStorage()
-        let layout = NSLayoutManager()
+        let layout = CodeLayoutManager()
         storage.addLayoutManager(layout)
         let container = NSTextContainer(size: NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
         container.widthTracksTextView = false
@@ -611,6 +611,36 @@ struct CodeView: NSViewRepresentable {
                 }
             }
             return m
+        }
+    }
+}
+
+/// Fills each text background over the full height of its line fragment, on whole device pixels.
+/// AppKit hands over rects rounded to half points, so where a line's background is split into
+/// several runs a rect can reach a pixel row into the next line, and the translucent colors of the
+/// two lines overlap there as a bright seam.
+final class CodeLayoutManager: NSLayoutManager {
+    override func fillBackgroundRectArray(_ rectArray: UnsafePointer<NSRect>, count rectCount: Int,
+                                          forCharacterRange charRange: NSRange, color: NSColor) {
+        guard let cg = NSGraphicsContext.current?.cgContext, let origin = firstTextView?.textContainerOrigin else {
+            return super.fillBackgroundRectArray(rectArray, count: rectCount, forCharacterRange: charRange, color: color)
+        }
+        var lines: [NSRect] = []
+        enumerateLineFragments(forGlyphRange: glyphRange(forCharacterRange: charRange, actualCharacterRange: nil)) { r, _, _, _, _ in
+            lines.append(r.offsetBy(dx: origin.x, dy: origin.y))
+        }
+        var fills: [NSRect] = []
+        for i in 0..<rectCount {
+            let r = rectArray[i]
+            let covered = lines.filter { min($0.maxY, r.maxY) - max($0.minY, r.minY) > $0.height / 2 }
+            for l in covered.isEmpty ? [r] : covered {
+                let d = cg.convertToDeviceSpace(NSRect(x: r.minX, y: l.minY, width: r.width, height: l.height))
+                let x0 = d.minX.rounded(), x1 = d.maxX.rounded(), y0 = d.minY.rounded(), y1 = d.maxY.rounded()
+                fills.append(cg.convertToUserSpace(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)))
+            }
+        }
+        fills.withUnsafeBufferPointer {
+            super.fillBackgroundRectArray($0.baseAddress!, count: fills.count, forCharacterRange: charRange, color: color)
         }
     }
 }
