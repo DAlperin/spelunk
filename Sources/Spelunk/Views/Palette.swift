@@ -245,6 +245,11 @@ enum PaletteCommands {
             if let p = ws.cursor { ws.goToDefinition(at: p) }
         }
         add("Show Files", icon: "folder") { ws.sidebarTab = .files }
+        if ws.document?.language == .markdown {
+            add(ws.showsMarkdownPreview ? "Show Markdown Source" : "Show Markdown Preview", nil, "⇧⌘M", icon: "doc.richtext") {
+                ws.setMarkdownPreview(!ws.showsMarkdownPreview)
+            }
+        }
         add("Reveal Open File in Files", icon: "scope", when: ws.document != nil) { ws.sidebarTab = .files; ws.revealInTreePending = true }
         add("Show Search", nil, "⇧⌘F", icon: "magnifyingglass") { ws.findInRepository() }
         add("Show History", icon: "arrow.triangle.branch") { ws.sidebarTab = .scm }
@@ -268,6 +273,8 @@ enum PaletteCommands {
         add("Mark Hunk Viewed", nil, "⇧⌘V", icon: "checkmark.circle", when: hasReview && ws.selectedHunkID != nil) {
             if let id = ws.selectedHunkID { ws.review?.toggleViewed(id); ReviewNav.next(ws) }
         }
+        add(ws.diffShown ? "Hide Diff" : "Show Diff", ws.diffShown ? "show the file plain" : "in \(ws.diffMode.rawValue) mode", "⌥⌘P",
+            icon: "rectangle.split.2x1", when: hasReview) { ws.toggleDiff() }
         for m in DiffMode.allCases {
             let current = m == .plain ? !ws.diffShown : ws.diffShown && ws.diffMode == m
             add("Diff: \(m.rawValue)", m == .plain ? "the file without the review's diff" : m == .inline ? "new version with removed lines in place" : m == .split ? "old and new side by side" : "\(m.rawValue.lowercased()) version only",

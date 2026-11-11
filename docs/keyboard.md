@@ -22,7 +22,9 @@ These work in any repository window.
 | ⌥] or ⌥⌘↓ | Next Step of the active code path | Code Paths |
 | ⌥[ or ⌥⌘↑ | Previous Step of the active code path | Code Paths |
 | ⇧⌘B | Toggle Bookmark at the cursor line | Code Paths |
+| ⇧⌘M | Show Markdown Preview / Show Markdown Source (a markdown file is open) | View |
 | ⌥⌘W | Close Review, Back to Working Copy | Review |
+| ⌥⌘P | Hide Diff / Show Diff (Plain, or back to the last diff mode) | Review |
 | ⌘J | Next Hunk | Review |
 | ⇧⌘J | Previous Hunk | Review |
 | ⇧⌘V | Mark Hunk Viewed (toggles, then moves to the next hunk) | Review |
@@ -130,6 +132,8 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Turn On Vim Navigation / Turn Off Vim Navigation | | always |
 | Ignore Whitespace Changes / Show Whitespace Changes | | always |
 | Close Review, Back to Working Copy | ⌥⌘W | a review other than the working copy is shown |
+| Hide Diff / Show Diff | ⌥⌘P | a review is active |
+| Show Markdown Preview / Show Markdown Source | ⇧⌘M | a markdown file is open |
 | Next Commit in Review, Previous Commit in Review, Review All Commits Together | | the review range has more than one commit |
 | New Review Rule from Description… | | always |
 | Toggle Bookmark | ⇧⌘B | a file is open |

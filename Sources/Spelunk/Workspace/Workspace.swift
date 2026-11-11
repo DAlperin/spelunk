@@ -152,6 +152,27 @@ final class Workspace {
         return reviewFile(for: d) != nil
     }
 
+    /// The open markdown file shows as source rather than rendered. Opening a markdown file at its
+    /// top shows it rendered; opening it at a line (a search result, a code path step) shows the source.
+    var markdownSource = false
+
+    /// The editor shows the open file rendered as markdown. A review's diff shows on the source.
+    var showsMarkdownPreview: Bool {
+        guard let d = document, d.language == .markdown else { return false }
+        return !markdownSource && !documentInReview
+    }
+
+    func setMarkdownPreview(_ on: Bool) {
+        markdownSource = !on
+        if on && documentInReview { setDiffMode(.plain) }
+    }
+
+    /// Hides the review's diff on its files, or shows it again in the last mode used.
+    func toggleDiff() {
+        guard review != nil else { return }
+        setDiffMode(diffShown ? .plain : diffMode)
+    }
+
     /// Whether the toolbar's diff picker applies: the open file is one of the active review's.
     var diffPickerApplies: Bool {
         guard let r = review, !r.files.isEmpty, let d = document else { return false }
@@ -527,6 +548,9 @@ final class Workspace {
     func open(_ loc: CodeLocation, record: Bool = true, edge: TraceEdge? = nil, title: String? = nil, source: IntelSource = .manual,
               reason: NavReason = .manual, generation: Int? = nil) {
         if let generation { guard isCurrentNavigation(generation) else { return } } else { beginNavigation(reason) }
+        if SourceLanguage.from(path: loc.path) == .markdown, loc.path != document?.path || loc.range.start.line > 0 || reason == .browse {
+            markdownSource = loc.range.start.line > 0
+        }
         if record, let cur = currentLocation, cur != loc { backStack.append(cur); forwardStack.removeAll() }
         // A location names the text it belongs to. Review-side locations open that side's document;
         // everything else (code intelligence answers, files, history) is the working copy.

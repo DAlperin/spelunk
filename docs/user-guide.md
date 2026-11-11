@@ -176,6 +176,18 @@ While a file of the review is open, the toolbar's picker sets how it is shown:
 | After | The new version only |
 | Before | The old version only (from the command palette, "Diff: Before") |
 
+⌥⌘P (Review › Hide Diff) switches to Plain, and pressing it again goes back to the last mode used.
+
+### Markdown
+
+Markdown files open rendered, in the editor's colors, with GitHub's extensions: tables, task lists,
+strikethrough, footnotes and autolinks. Fenced code in a language the editor knows is highlighted.
+Images and links with relative paths resolve against the file's folder: a link to another file in
+the repository opens it in the editor, a `#heading` link scrolls to that heading, and web links open
+in the browser. The Preview / Source switch above the editor, or ⇧⌘M, shows the markdown source.
+Opening a markdown file at a line (a search result, a code path step) shows the source at that line.
+A review's diff on a markdown file shows on the source; Plain shows the rendered page.
+
 ### Whitespace
 
 Review diffs ignore whitespace by default (`git diff -w`, `jj diff --ignore-all-space`): hunks that

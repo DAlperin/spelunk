@@ -368,6 +368,9 @@ struct EditorColumn: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if ws.showsMarkdownPreview {
+                    MarkdownView(ws: ws, document: doc)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     CodeView(ws: ws, document: doc)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -425,6 +428,14 @@ struct BreadcrumbBar: View {
                 }
             }
             Spacer()
+            if ws.document?.language == .markdown {
+                Picker("", selection: Binding(get: { ws.showsMarkdownPreview }, set: { ws.setMarkdownPreview($0) })) {
+                    Text("Preview").tag(true)
+                    Text("Source").tag(false)
+                }
+                .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize()
+                .help("The rendered page or the markdown source (⇧⌘M)")
+            }
             if let v = ws.versionInfo { VersionChip(info: v) }
         }
         .font(.system(size: 12))

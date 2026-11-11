@@ -29,6 +29,14 @@ struct SpelunkApp: App {
                 Button("New Window") { model.newWindow() }.keyboardShortcut("n")
                 Button("Open Repository…") { model.openPanel() }.keyboardShortcut("o")
             }
+            CommandGroup(after: .toolbar) {
+                Button(model.workspace?.showsMarkdownPreview == true ? "Show Markdown Source" : "Show Markdown Preview") {
+                    if let ws = model.workspace { ws.setMarkdownPreview(!ws.showsMarkdownPreview) }
+                }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+                .disabled(model.workspace?.document?.language != .markdown)
+                Divider()
+            }
             CommandMenu("Navigate") {
                 Button("Back") { model.workspace?.goBack() }.keyboardShortcut("[")
                 Button("Forward") { model.workspace?.goForward() }.keyboardShortcut("]")
@@ -82,6 +90,9 @@ struct SpelunkApp: App {
                 Button("Close Review, Back to Working Copy") { model.workspace?.closeActiveReview() }
                     .keyboardShortcut("w", modifiers: [.command, .option])
                     .disabled(model.workspace?.activeReviewKey == nil)
+                Button(model.workspace?.diffShown == false ? "Show Diff" : "Hide Diff") { model.workspace?.toggleDiff() }
+                    .keyboardShortcut("p", modifiers: [.command, .option])
+                    .disabled(model.workspace?.review == nil)
                 Divider()
                 Button("Next Hunk") { model.workspace.map(ReviewNav.next) }.keyboardShortcut("j", modifiers: [.command])
                 Button("Previous Hunk") { model.workspace.map(ReviewNav.previous) }.keyboardShortcut("j", modifiers: [.command, .shift])

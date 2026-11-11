@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 import Foundation
 
 /// Scriptable hooks for driving the UI from outside the process. Off unless the app is launched with
@@ -75,6 +76,12 @@ final class DebugBridge {
             default: if let s = Guide.steps.first(where: { $0.id == arg }) { Guide.shared.picked = s.id } else { Guide.shared.show() }
             }
         case "browse": ws.open(CodeLocation(path: arg, range: SourceRange(line: 0)), reason: .browse)
+        case "markdown": ws.setMarkdownPreview(arg != "source")
+        case "mdlink":
+            let href = arg.replacingOccurrences(of: "'", with: "\\'")
+            mainWindow?.contentView?.firstSubview(ofType: WKWebView.self)?
+                .evaluateJavaScript("document.querySelector(\"a[href='\(href)']\")?.click()")
+        case "togglediff": ws.toggleDiff()
         case "diff": if let m = DiffMode(rawValue: arg.capitalized) { ws.setDiffMode(m) }
         case "click": ws.didClick(at: pos(arg))
         case "def": ws.goToDefinition(at: pos(arg))
