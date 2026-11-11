@@ -359,7 +359,7 @@ struct ChangesView: View {
                     ForEach(section.items) { item in
                         switch item {
                         case .hunk(let h):
-                            ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id)
+                            ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id)
                         case .group(let g, let members):
                             GroupRow(review: review, group: g, hunks: members).selectionDisabled()
                             if review.expandedGroups.contains(g.id) {
@@ -367,7 +367,7 @@ struct ChangesView: View {
                                     ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id, showTier: review.tier(of: h) != section.tier)
                                         .padding(.leading, 14)
                                         .overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.25)).frame(width: 1.5).padding(.leading, 5) }
-                                        .tag(h.id)
+                                        .tag(h.id).id(h.id)
                                 }
                             }
                         }
@@ -388,13 +388,14 @@ struct ChangesView: View {
                         .selectionDisabled()
                     if review.showLowSignal {
                         ForEach(ChangeTier.lowSignal) { tier in
-                            ForEach(review.hunks(in: tier)) { h in LowSignalRow(review: review, hunk: h).tag(h.id) }
+                            ForEach(review.hunks(in: tier)) { h in LowSignalRow(review: review, hunk: h).tag(h.id).id(h.id) }
                         }
                     }
                 }
             }
         }
         .listStyle(.sidebar)
+        .modifier(FollowsSelection(id: ws.selectedHunkID))
     }
 
     @ViewBuilder func row(_ h: Hunk) -> some View {
@@ -407,8 +408,8 @@ struct ChangesView: View {
             ForEach(review.files.sorted { review.fileTier($0) < review.fileTier($1) }) { f in
                 Section {
                     ForEach(f.hunks) { h in
-                        if review.tier(of: h).isLowSignal { LowSignalRow(review: review, hunk: h).tag(h.id) }
-                        else { ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id) }
+                        if review.tier(of: h).isLowSignal { LowSignalRow(review: review, hunk: h).tag(h.id).id(h.id) }
+                        else { ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id) }
                     }
                 } header: {
                     HStack {
@@ -421,6 +422,26 @@ struct ChangesView: View {
             }
         }
         .listStyle(.sidebar)
+        .modifier(FollowsSelection(id: ws.selectedHunkID))
+    }
+}
+
+/// Scrolls a list just far enough to show the row with `id` whenever `id` changes, so stepping
+/// through hunks from the keyboard or the editor keeps the selected row in view.
+struct FollowsSelection: ViewModifier {
+    let id: String?
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content.onChange(of: id) { _, new in
+                guard let new else { return }
+                // On the next turn, once a group the hunk is in has expanded; and again once the row is
+                // laid out, since the first scroll goes by an estimated row height.
+                DispatchQueue.main.async {
+                    proxy.scrollTo(new)
+                    DispatchQueue.main.async { proxy.scrollTo(new) }
+                }
+            }
+        }
     }
 }
 
