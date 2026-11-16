@@ -255,17 +255,26 @@ struct ReviewTargetMenu: View {
         } label: {
             // A toolbar menu draws one icon and one text, so the label is a single string.
             if let r = ws.review {
-                Label(Self.name(r) + (all.count > 1 ? " · \(all.count) open" : ""), systemImage: Self.icon(r)).labelStyle(.titleAndIcon)
+                Label(Self.shortName(r), systemImage: Self.icon(r)).labelStyle(.titleAndIcon)
             } else {
                 Text("No review")
             }
         }
-        .help(ws.review.map(Self.coverage) ?? "Choose what to review")
+        .help(ws.review.map { r in
+            [Self.name(r), Self.coverage(r), all.count > 1 ? "\(all.count) reviews open, ⌃1 to ⌃\(min(all.count, 9)) to switch" : nil]
+                .compactMap { $0 }.joined(separator: "\n")
+        } ?? "Choose what to review")
     }
 
     static func icon(_ r: ReviewSession) -> String {
         if case .githubPR = r.target { return "arrow.triangle.pull" }
         return r.tracksWorkingCopy ? "pencil.line" : "square.stack"
+    }
+
+    /// The toolbar's name for the review: "Working copy" for the review that follows `@`, its full
+    /// name otherwise.
+    static func shortName(_ r: ReviewSession) -> String {
+        r.tracksWorkingCopy ? "Working copy" : name(r)
     }
 
     /// The review's kind and identity: "Working copy · qqtqomnp", "Change qqtqomnp", "PR #123".
