@@ -450,7 +450,20 @@ While a file changes on disk (your editor, Claude, a checkout), the open view ke
 line at the top and the caret follow the code around the edit, and in review mode a folded function
 that gains a change unfolds.
 
-Open other reviews from the review menu in the toolbar ("Compare Revisions…" and "Review a Pull
+The review picker opens any of them from one field. Press ⌃⌘R (Review › Open Review…, or "Open
+Review…" in the toolbar's review menu) and type a jj change id, a revset, a range `a..b`, a git ref,
+`#123` or a pull request URL. The first row shows what the text resolves to: the change's
+description, the number of changes in a range (listed underneath, each openable on its own), or the
+pull request's title and author. Return opens the review. Text that names nothing shows why, in
+jj's, git's or gh's words. A revset that names several changes opens as the range from below its
+root to its head, when it has one of each.
+
+With nothing typed, the picker lists the reviews that are open (with their ⌃1 to ⌃9 positions), the
+stack `trunk()..@` and the changes under `@`, reviews opened earlier in this repository, and pull
+requests that ask for your review. Typing also filters those rows by id and description. On a
+change, ⌥Return reviews from that change up to `@` and ⌘Return shows it in History.
+
+The same reviews open from the review menu in the toolbar ("Compare Revisions…" and "Review a Pull
 Request…"), the History tab, or the command palette:
 
 | Target | How to open it |

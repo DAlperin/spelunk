@@ -949,6 +949,7 @@ final class Workspace {
         if let p = focusPath, r.state == .ready, r.allHunks.contains(where: { $0.path == p }) { selectFocused() }
         Task {
             await r.load()
+            if !r.tracksWorkingCopy { ReviewRecents.record(r.target, title: r.title, root: root) }
             await checkFreshness([r])
             if Prefs.headServer, r.files.contains(where: { $0.path.hasSuffix(".rs") }) { await r.startHeadIntel() }
             guard review === r else { return }

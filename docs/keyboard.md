@@ -24,6 +24,7 @@ These work in any repository window.
 | ⌥[ or ⌥⌘↑ | Previous Step of the active code path | Code Paths |
 | ⇧⌘B | Toggle Mark at the cursor line (adds it to the Marks code path, or takes it out) | Code Paths |
 | ⇧⌘M | Show Markdown Preview / Show Markdown Source (a markdown file is open) | View |
+| ⌃⌘R | Open Review… (the review picker) | Review |
 | ⌥⌘W | Close Review, Back to Working Copy | Review |
 | ⌥⌘P | Hide Diff / Show Diff (Off, or back to the last diff mode) | Review |
 | ⌘J | Next Hunk | Review |
@@ -85,6 +86,8 @@ Letters are case-insensitive except J.
 | Shortcut | Where | Action |
 |---|---|---|
 | ↑ ↓, ↩, Esc | Palette | Move, run the selected item, close |
+| ⌥↩ | Review picker, on a change | Review from that change up to the working copy |
+| ⌘↩ | Review picker, on a change or pull request | Show it in the History tab |
 | ⌘↩ | Inline comment composer | Add the comment to the pending review |
 | ⌥⌘↩ | Inline comment composer | Post the comment now, outside a review |
 | Esc | Inline comment composer | Discard the draft |
@@ -106,6 +109,17 @@ Letters are case-insensitive except J.
 | `@name` | Symbols in the open file, from its outline |
 | `#name` | Workspace symbols from rust-analyzer; from tree-sitter definitions when rust-analyzer is not running |
 
+⌃⌘R opens the review picker. With nothing typed it lists the open reviews, the changes under `@`,
+recent reviews and pull requests that ask for your review; typing filters those rows and resolves
+the text.
+
+| Input | Result |
+|---|---|
+| `qqtqomnp`, `@-`, a bookmark | That jj change (in a git repository: that commit or ref) |
+| `a..b` | The range from `a` to `b`; `..b` starts at `trunk()` and `a..` ends at `@` (git: from the merge base of the two, and `a..` ends at the working tree) |
+| any other revset | The changes it names, when they form one line from a single root to a single head |
+| `#123`, `pr 123`, a short number, a pull request URL | That GitHub pull request |
+
 ⇧⌘K opens the command palette. Commands appear only when they apply; the condition is noted where
 there is one. Typing filters by title and by the subtitle shown under it.
 
@@ -117,6 +131,7 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Go to Definition | ⇧⌘D | the cursor is in a file |
 | Show Files, Show Search, Show History, Show Getting Started | ⇧⌘F for Search | always |
 | Show Review | | a review is open |
+| Open Review… | ⌃⌘R | the folder is a jj or git repository |
 | Review Working Copy, Review Stack Since trunk() | | jj repository |
 | Review Uncommitted Git Changes, Review GitHub Pull Request… | | the repository has git |
 | Review Overview | | a review is open (shows its front page) |

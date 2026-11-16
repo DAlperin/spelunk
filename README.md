@@ -71,7 +71,7 @@ open dist/Spelunk.app --args -repo ~/path/to/repo
    and references in the inspector's Context tab; ⌘-click or ⇧⌘D goes to the definition, ⌘[ goes back.
 3. Press ⇧⌘T to add the cursor location to a code path.
 4. The Review tab always shows your working copy's changes. Press J and K to move between hunks and
-   V to mark one viewed. Use the review menu in the toolbar to review a jj change, a git range or a
+   V to mark one viewed. Press ⌃⌘R to review a jj change, a revset, a git range or a
    pull request.
 5. Press ⌘L to ask Claude a question about what you are looking at.
 6. For Swift, install the Swift grammar from Settings › Languages › Presets.

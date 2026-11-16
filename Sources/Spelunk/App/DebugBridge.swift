@@ -263,9 +263,18 @@ final class DebugBridge {
         case "submitclose": ws.showSubmitReview = false
         case "commentclose": ws.commentDraft = nil
         case "appearance": NSApp.appearance = arg == "system" ? nil : NSAppearance(named: arg == "light" ? .aqua : .darkAqua)
-        case "palette": ws.palette = arg == "commands" ? .commands : .files
+        case "palette": ws.palette = arg == "commands" ? .commands : arg == "review" ? .review : .files
         case "ptype": ws.paletteQuery = arg
         case "pclose": ws.palette = nil
+        case "return":
+            // return [opt|cmd]: a Return key press to the focused view, optionally modified.
+            guard let w = mainWindow else { break }
+            let mods: NSEvent.ModifierFlags = arg == "opt" ? [.option] : arg == "cmd" ? [.command] : []
+            if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: w.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                        isARepeat: false, keyCode: 36) {
+                NSApp.postEvent(e, atStart: false)
+            }
         case "folds":
             if let d = ws.document {
                 let r = ws.foldedRanges(for: d)

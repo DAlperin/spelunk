@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-enum PaletteMode: Equatable { case files, commands }
+enum PaletteMode: Equatable { case files, commands, review }
 
 struct PaletteItem: Identifiable {
     let id: String
@@ -261,6 +261,9 @@ enum PaletteCommands {
         add("Show Review", icon: "list.bullet.indent", when: hasReview) { ws.sidebarTab = .changes }
 
         // Review
+        add("Open Review…", "a change id, revset, range, ref or pull request", "⌃⌘R", icon: "arrow.triangle.pull", when: ws.vcs.kind != .none) {
+            ws.palette = .review
+        }
         if ws.vcs.kind == .jj {
             add("Review Working Copy", "jj @- → @", icon: "arrow.triangle.pull") { ws.startReview(.jj(from: "@-", to: "@")) }
             add("Review Stack Since trunk()", "jj trunk() → @", icon: "square.stack") { ws.startReview(.jj(from: "trunk()", to: "@")) }

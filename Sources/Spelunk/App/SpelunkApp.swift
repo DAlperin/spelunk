@@ -96,6 +96,8 @@ struct SpelunkApp: App {
                 Button("Show Marks") { model.workspace?.showMarks() }.disabled(model.workspace?.traces.marks == nil)
             }
             CommandMenu("Review") {
+                Button("Open Review…") { model.workspace?.palette = .review }
+                    .keyboardShortcut("r", modifiers: [.command, .control])
                 Button("Close Review, Back to Working Copy") { model.workspace?.closeActiveReview() }
                     .keyboardShortcut("w", modifiers: [.command, .option])
                     .disabled(model.workspace?.activeReviewKey == nil)

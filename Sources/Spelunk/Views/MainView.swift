@@ -161,7 +161,11 @@ struct MainView: View {
             if let mode = ws.palette {
                 ZStack(alignment: .top) {
                     Color.black.opacity(0.08).ignoresSafeArea().onTapGesture { ws.palette = nil }
-                    PaletteView(ws: ws, mode: mode).padding(.top, 40)
+                    if mode == .review {
+                        ReviewPaletteView(ws: ws).padding(.top, 40)
+                    } else {
+                        PaletteView(ws: ws, mode: mode).padding(.top, 40)
+                    }
                 }
             }
         }
@@ -244,6 +248,7 @@ struct ReviewTargetMenu: View {
                 .keyboardShortcut(i < 9 ? KeyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: .control) : nil)
             }
             Divider()
+            Button("Open Review…") { ws.palette = .review }
             Button("Review a Pull Request…") { ws.sidebarTab = .scm; ws.scmSection = .pullRequests }
             Button("Compare Revisions…") { showPicker = true }
             if ws.activeReviewKey != nil {
