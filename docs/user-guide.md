@@ -105,7 +105,7 @@ when there is one, how many commits that bookmark's newest copy has that `@` lac
 (`upstream` before `origin`). The bookmark is the one you last switched to, as long as the commit it
 pointed at then is still under `@`; otherwise it is the nearest bookmarked ancestor of `@`.
 
-Click it, or press ⌃⌘B, for a list of every local and remote bookmark, newest first. Type to filter,
+Click it, or press ⌃⌘B, for every local bookmark, then every remote one, each newest first. Type to filter,
 and press Return or click a row to start a new change on that bookmark (`jj new`). A remote bookmark
 is fetched from its remote first, so switching to `master-next@upstream` lands on its current
 commit; if the fetch fails, Spelunk switches to the copy fetched last and says so. Fetch runs

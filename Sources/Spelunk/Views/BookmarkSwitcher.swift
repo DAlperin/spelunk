@@ -39,11 +39,12 @@ struct BookmarkSwitcher: View {
     @State private var selection = 0
     @FocusState private var focused: Bool
 
+    /// Local bookmarks, then remote ones; within each, names that start with the query come first.
     private var matches: [BookmarkRef] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return scm.bookmarkRefs }
-        let hits = scm.bookmarkRefs.filter { $0.label.lowercased().contains(q) }
-        return hits.filter { $0.name.lowercased().hasPrefix(q) } + hits.filter { !$0.name.lowercased().hasPrefix(q) }
+        let hits = q.isEmpty ? scm.bookmarkRefs : scm.bookmarkRefs.filter { $0.label.lowercased().contains(q) }
+        let ordered = q.isEmpty ? hits : hits.filter { $0.name.lowercased().hasPrefix(q) } + hits.filter { !$0.name.lowercased().hasPrefix(q) }
+        return ordered.filter { $0.remote == nil } + ordered.filter { $0.remote != nil }
     }
 
     var body: some View {
@@ -124,6 +125,7 @@ struct BookmarkSwitcher: View {
     }
 
     private static let rowHeight: CGFloat = 44
+    private static let headerHeight: CGFloat = 24
     private static let visibleRows = 8
 
     private var list: some View {
@@ -132,6 +134,11 @@ struct BookmarkSwitcher: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(refs.indices, id: \.self) { i in
+                        if i == 0 || (refs[i].remote != nil) != (refs[i - 1].remote != nil) {
+                            Text(refs[i].remote == nil ? "Local" : "Remote")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                .padding(.horizontal, 8).frame(height: Self.headerHeight, alignment: .bottom)
+                        }
                         row(refs[i], selected: i == selection)
                             .id(i)
                             .contentShape(Rectangle())
@@ -144,7 +151,8 @@ struct BookmarkSwitcher: View {
                 }
                 .padding(6)
             }
-            .frame(height: CGFloat(min(max(refs.count, 1), Self.visibleRows)) * Self.rowHeight + 12)
+            .frame(height: CGFloat(min(max(refs.count, 1), Self.visibleRows)) * Self.rowHeight
+                   + CGFloat(Set(refs.map { $0.remote == nil }).count) * Self.headerHeight + 12)
             .onChange(of: selection) { proxy.scrollTo(selection) }
         }
     }
@@ -157,7 +165,7 @@ struct BookmarkSwitcher: View {
                     Tag(r, tint: selected ? .white : Tint.info)
                 }
                 if b.label == scm.position?.base {
-                    Image(systemName: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(selected ? .white : Tint.positive).help("@ is on this bookmark")
+                    Tag("@ is here", tint: selected ? .white : Tint.positive)
                 }
                 Spacer(minLength: 4)
                 Text(b.changeId).font(.codeCaption).foregroundStyle(selected ? .white : Tint.changeID)
