@@ -760,7 +760,7 @@ final class Workspace {
         open(target, edge: direction == .incoming ? .caller : .callee, title: node.name, source: node.source, reason: .reference)
     }
 
-    /// Adds the cursor location to the active code path, after the current step, and starts editing its note.
+    /// Adds the cursor location to the active code path, after the current step, and puts the cursor in its note field.
     func addCurrentToTrace() {
         guard let d = document, let p = cursor else { return }
         let item = d.syntax.enclosingItem(line: p.line)
@@ -787,14 +787,11 @@ final class Workspace {
         t.question = nil
         t.steps = t.steps.map { var s = $0; s.edge = .manual; s.source = .manual; return s }
         traces.add(t)
-        inspectorPane = .paths
-        showInspector = true
         let missing = t.steps.filter { !$0.verified }.count
         statusMessage = "Imported \(t.title): \(t.steps.count) steps" + (missing > 0 ? ", \(missing) not found" : "")
     }
 
     func newCodePath(fromCursor: Bool) {
-        inspectorPane = .paths
         traces.create(title: "Untitled path", origin: .manual)
         if fromCursor { addCurrentToTrace() }
     }
@@ -812,11 +809,10 @@ final class Workspace {
         return vcs.kind == .none ? "" : (vcs.description.isEmpty ? vcs.revision : vcs.description)
     }
 
-    /// Puts the open code path away and returns the inspector to the context it follows.
+    /// Puts the open code path away.
     func closeCodePath() {
         traces.close()
         editingStepID = nil
-        if inspectorPane == .paths { inspectorPane = .context }
     }
 
     func playStep(_ index: Int) {

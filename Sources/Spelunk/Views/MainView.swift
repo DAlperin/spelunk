@@ -360,8 +360,8 @@ struct EditorColumn: View {
                 HunkStrip(ws: ws, review: r, hunk: h)
                 Divider()
             }
-            if let t = ws.traces.active, let i = ws.traces.currentStep, i < t.steps.count, ws.document?.path == t.steps[i].location.path {
-                TraceStepBanner(ws: ws, trace: t, index: i)
+            if let t = ws.traces.active {
+                PathBanner(ws: ws, trace: t)
                 Divider()
             }
             if let doc = ws.document {
@@ -876,48 +876,6 @@ struct UnifiedHunkView: View {
             }
             .font(.code)
         }
-    }
-}
-
-struct TraceStepBanner: View {
-    @Bindable var ws: Workspace
-    let trace: Trace
-    let index: Int
-
-    var body: some View {
-        let step = trace.steps[index]
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").foregroundStyle(Tint.path)
-                Text(trace.title).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.tail)
-                    .help(trace.title)
-                Spacer(minLength: 4)
-                Text(verbatim: "\(index + 1) of \(trace.steps.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary).fixedSize()
-                HStack(spacing: 2) {
-                    Button { ws.playStep(index - 1) } label: { Image(systemName: "chevron.left") }
-                        .disabled(index == 0).help("Previous step (⌥[)")
-                    Button { ws.playStep(index + 1) } label: { Image(systemName: "chevron.right") }
-                        .disabled(index + 1 >= trace.steps.count).help("Next step (⌥])")
-                    Button { ws.closeCodePath() } label: { Image(systemName: "xmark") }.help("Close the code path")
-                }
-                .buttonStyle(.borderless)
-                .fixedSize()
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: String(index + 1)).font(.callout.weight(.bold)).foregroundStyle(Tint.path)
-                if step.note.isEmpty {
-                    Text(step.title).font(.callout.monospaced())
-                    Button("Add a note") { ws.inspectorPane = .paths; ws.editingStepID = step.id }.buttonStyle(.link).font(.caption)
-                } else {
-                    Text(step.note).font(.callout).lineLimit(3).help(step.note)
-                }
-                if !step.verified { Label("unverified location", systemImage: "questionmark.circle").font(.caption).foregroundStyle(Tint.caution) }
-            }
-        }
-        .buttonStyle(.plain)
-        .font(.caption)
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Tint.path.opacity(0.08))
     }
 }
 

@@ -1,8 +1,7 @@
 import Foundation
 
-/// Why the editor moved. Navigation state that used to be reset ad hoc by each entry point (the
-/// current code-path step, which subject the context pane shows, which pane is open) is decided
-/// here from the reason, in one place.
+/// Why the editor moved. Navigation state (the current code-path step, which subject the context
+/// pane shows, whether the diff is shown) is decided here from the reason, in one place.
 enum NavReason: Equatable {
     case hunk, step, thread, symbol, definition, reference, history, citation, search, manual
     /// Opening a file from the Files tab, search results or the palette.
@@ -25,9 +24,6 @@ extension Workspace {
             Guide.shared.note(.steppedHunk)
             diffShown = true
             if !contextPinned { contextFocus = .hunk }
-            if inspectorPane == .paths { inspectorPane = .context }
-        case .step:
-            inspectorPane = .paths
         case .symbol, .click, .definition:
             if !contextPinned { contextFocus = .symbol }
         case .thread:

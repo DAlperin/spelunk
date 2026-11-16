@@ -106,6 +106,10 @@ final class DebugBridge {
         case "importpath": if allowed(arg), let text = try? String(contentsOfFile: arg, encoding: .utf8) { ws.importCodePath(text) }
         case "step": ws.playStep((Int(arg) ?? 1) - 1)
         case "closepath": ws.closeCodePath()
+        case "note":
+            // note <text>: sets the current step's note
+            if let id = ws.traces.currentStepID { ws.traces.updateStep(id) { $0.note = arg } }
+        case "editnote": if let i = ws.traces.currentStep { ws.editStepNote(i) }
         case "path":
             // path <title prefix>: makes the first code path whose title starts with it the active one
             if let t = ws.traces.traces.first(where: { $0.title.lowercased().hasPrefix(arg.lowercased()) }) { ws.traces.activeID = t.id }

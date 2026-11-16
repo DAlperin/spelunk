@@ -267,28 +267,41 @@ value is built, where a bug travels. Paths are kept per repository.
 
 ### Building a path
 
-- ⇧⌘T (or the toolbar's Trace button, or "Add to Code Path" in the context menu) adds the cursor
-  location after the current step, titled by its enclosing item, and opens its note for editing.
-  If no path is active, one is created.
+- ⇧⌘T (or the toolbar's Trace button, the banner's "+ here" button, or "Add to Code Path" in the
+  context menu) adds the cursor location after the current step, titled by its enclosing item, and
+  puts the cursor in its note field in the banner above the editor. If no path is active, one is
+  created.
 - Each step remembers how you got there: go to definition, reference, called from, calls,
   implementation, or added by hand. Navigating never adds steps on its own.
 - New paths come from the Code Paths pane's menu or the palette: New Code Path, New Code Path from
   Cursor, or Generate with Claude….
-- In the Code Paths pane, click a step to go to it. The current step shows its whole note and an
-  "Edit note" link; right-click any step to edit its note, move it up or down, set its location to
-  the cursor, or remove it. The path menu at the top of the pane also has Rename…, Duplicate and
-  Delete.
+- In the Code Paths pane, click a step to go to it. Right-click any step to edit its note, move it
+  up or down, set its location to the cursor, or remove it. The path menu at the top of the pane
+  also has Rename…, Duplicate and Delete.
+
+Creating a path, adding a step and going to a step leave the context pane on whatever it shows, so
+a symbol's callers stay in view while you collect steps.
 
 ### Following a path
 
 No path is open until you pick one, from the Code Paths pane or its menu. While one is open, a
-banner above the editor shows the path, which step you are on and its note. ⌥] and ⌥[ (or ⌥⌘↓ and
-⌥⌘↑), or the banner's arrows, move to the next and previous step. The × in the banner or the pane,
-or Code Paths › Close Code Path, closes the path and clears its marks from the editor and the file
-tree. Steps are
-numbered in the gutter, and a "→ step N" marker follows a call site that leads to another step.
-Between steps, Spelunk looks for a call from one step's function to the next; a hop where it finds
-none (a channel, a trait object, an async boundary) is marked inferred.
+banner above the editor shows it:
+
+- The path's steps are a strip of numbered dots, with the current one filled. Click a dot to go to
+  that step; hover it for the step's name, place and note. A dashed line between two dots is a hop
+  with no call found between them, and a dashed dot is a step whose location was not matched.
+- On a step, the second line has its number, its name, how it is reached from the step before, and
+  its note as a text field. Type to change the note; Return or Esc hands the keyboard back to the
+  code.
+- "+ here" adds the cursor location after the current step. The arrows, or ⌥] and ⌥[ (⌥⌘↓ and
+  ⌥⌘↑), move to the next and previous step. Clicking the path's name shows it in the Code Paths
+  pane.
+- The × in the banner or the pane, or Code Paths › Close Code Path, closes the path and clears its
+  marks from the editor and the file tree.
+
+Steps are numbered in the gutter, and a "→ step N" marker follows a call site that leads to another
+step. Between steps, Spelunk looks for a call from one step's function to the next; a hop where it
+finds none (a channel, a trait object, an async boundary) is marked inferred.
 
 "Share as Markdown" in the pane, or "Copy Code Path as Markdown" in the palette, copies the path.
 

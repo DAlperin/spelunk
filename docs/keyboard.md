@@ -88,7 +88,7 @@ Letters are case-insensitive except J.
 | ⇧⌘↩ | Pending review bar | Submit… (opens the confirmation) |
 | ⌘↩ | Claude pane | Ask |
 | ⇧⌘↩ | Claude pane | Trace (turn the question into a code path) |
-| Esc | Code path note | Stop editing the note |
+| ↩, Esc | Code path note (in the banner above the editor) | Stop editing the note and return to the code |
 | ↩, Esc | New Rule from Description | Add Rule, Cancel |
 
 ## Palettes

@@ -648,7 +648,7 @@ struct CollapsedRows: View {
                 }
                 Spacer(minLength: 4)
                 HStack(spacing: 6) {
-                    Button("New from cursor") { ws.newCodePath(fromCursor: true); ws.inspectorPane = .paths }.disabled(ws.document == nil)
+                    Button("New from cursor") { ws.newCodePath(fromCursor: true) }.disabled(ws.document == nil)
                     Text("·").foregroundStyle(.tertiary)
                     Button("Generate") { ws.inspectorPane = .paths; ws.showGenerateTrace = true }
                 }
@@ -880,7 +880,7 @@ struct TracePanel: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
                     .contextMenu {
-                        Button("Edit Note") { ws.editingStepID = step.id }
+                        Button("Edit Note") { ws.editStepNote(i) }
                         Button("Move Up") { traces.moveStep(step.id, by: -1) }
                         Button("Move Down") { traces.moveStep(step.id, by: 1) }
                         Button("Set Location to Cursor") {
@@ -960,45 +960,18 @@ struct TraceStepRow: View {
     let step: TraceStep
     let index: Int
     let current: Bool
-    @State private var draft = ""
-    @FocusState private var focused: Bool
-
-    var editing: Bool { ws.editingStepID == step.id }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            ZStack {
-                Circle().strokeBorder(current ? Tint.path : Color.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: step.verified ? [] : [2, 2]))
-                    .background(Circle().fill(current ? Tint.path : .clear))
-                Text(verbatim: String(index + 1)).font(.caption2.weight(.bold)).foregroundStyle(current ? .white : .secondary)
-            }
-            .frame(width: 20, height: 20)
+            StepDot(number: index + 1, current: current, verified: step.verified)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(step.title).font(.codeName.weight(.semibold)).lineLimit(1).truncationMode(.middle)
                     if !step.verified { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(Tint.caution).help("Claude's location could not be matched to a symbol") }
                     Spacer(minLength: 0)
                 }
-                if editing {
-                    TextEditor(text: $draft)
-                        .font(.callout).scrollContentBackground(.hidden)
-                        .frame(minHeight: 54, maxHeight: 140)
-                        .padding(4)
-                        .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 1.5))
-                        .focused($focused)
-                        .onChange(of: draft) { ws.traces.updateStep(step.id) { $0.note = draft } }
-                        .onKeyPress(.escape) { ws.editingStepID = nil; return .handled }
-                    HStack(spacing: 4) {
-                        Text("Saved").font(.caption2).foregroundStyle(.tertiary)
-                        Text("·").foregroundStyle(.tertiary)
-                        Button("Done") { ws.editingStepID = nil }.buttonStyle(.link).font(.caption2)
-                        KeyCap("esc")
-                    }
-                } else if !step.note.isEmpty {
+                if !step.note.isEmpty {
                     Text(step.note).font(.callout).lineLimit(current ? nil : 2).fixedSize(horizontal: false, vertical: true)
-                    if current { Button("Edit note") { ws.editingStepID = step.id }.buttonStyle(.link).font(.caption) }
-                } else if current {
-                    Button("Add a note") { ws.editingStepID = step.id }.buttonStyle(.link).font(.caption)
                 }
                 Text(verbatim: "\(step.location.path):\(step.location.displayLine)").font(.codeCaption)
                     .foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
@@ -1006,9 +979,6 @@ struct TraceStepRow: View {
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
         .background(current ? Tint.path.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .onChange(of: editing, initial: true) {
-            if editing { draft = step.note; focused = true }
-        }
     }
 }
 

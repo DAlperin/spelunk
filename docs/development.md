@@ -167,6 +167,7 @@ fatal. The conventions that follow from it:
 | `DisplayDoc.swift` | The displayed document: real lines interleaved with inline diff lines and embedded blocks |
 | `InlineBlocks.swift` | Threads, drafts and the comment composer embedded under lines |
 | `Minimap.swift` | The minimap and hunk regions |
+| `PathBanner.swift` | The open code path above the editor: step strip and the current step's note field |
 | `Hover.swift` | Hover cards |
 | `InspectorView.swift` | The context pane and its panes (context, change context, code paths, outline, bookmarks, problems, conversation) |
 | `AskSheet.swift` | The Claude pane and job cards |
