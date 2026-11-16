@@ -272,7 +272,9 @@ Some commands, with the full list in `DebugBridge.run`:
 | `open <path>:<line>`, `click <line>:<col>`, `def <line>:<col>`, `back [n]`, `searchgo <n>` | Navigate |
 | `trail`, `keeptrail`, `hold <x> <y>` | Log the trail, keep it as a code path, press and hold at a point (the Back button's menu) |
 | `review jj:<from>:<to>`, `review git:<base>:<head>`, `review pr:<n>`, `review wc` | Open a review |
-| `hunk next\|prev`, `selecthunk <text>`, `mode inline\|split\|after\|before`, `commit next\|prev\|all\|<n>` | Move through a review |
+| `hunk next\|prev`, `selecthunk <text>`, `commit next\|prev\|all\|<n>` | Move through a review |
+| `diff off\|inline\|split\|before\|after`, `version <label prefix>`, `inspector show\|hide` | Set the diff mode, pick a version from the chip's menu, show or hide the inspector |
+| `overview`, `cards low\|toggle\|<group title>`, `rawreturn` | Show the review's front page or a page of excerpt cards; post Return to the review keys |
 | `triage`, `groupclaude`, `ask <question>`, `trace <question>` | Run Claude features |
 | `palette files\|commands\|review`, `ptype <text>`, `pclose`, `tab <name>`, `pane context\|paths\|claude`, `outline [close]`, `problems [close]`, `appearance light\|dark\|system` | Drive the UI |
 | `mark`, `marks`, `listmode importance\|files\|threads` | Toggle a mark at the cursor, open the Marks path, set the review list's mode |
