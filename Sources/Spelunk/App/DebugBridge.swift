@@ -98,7 +98,28 @@ final class DebugBridge {
                 srv.start(near: ws.document?.path)
                 if let d = ws.document { srv.didOpen(path: d.path, text: d.text, language: d.language) }
             }
-        case "back": ws.goBack()
+        case "back": ws.goBack(by: Int(arg) ?? 1)
+        case "trail": Log.debug("trail: " + ws.trail.map { "\($0.arrival.rawValue) \($0.title) \($0.location.shortDescription)" }.joined(separator: " | "))
+        case "keeptrail": ws.keepTrailAsCodePath()
+        case "searchgo":
+            // searchgo <n>: opens the nth search result, as a click on it does
+            if let m = ws.search.groups.flatMap(\.matches)[safe: (Int(arg) ?? 1) - 1] { ws.open(m.location, edge: .manual, reason: .search) }
+        case "hold":
+            // hold <x> <y> [right]: presses at a point (from the window's top-left) with the left or
+            // right button, logs whether a menu opened, then releases and closes it
+            let p = arg.split(separator: " ").map(String.init)
+            guard p.count >= 2, let x = Double(p[0]), let y = Double(p[1]), let w = mainWindow else { break }
+            let at = NSPoint(x: x, y: w.frame.height - y), right = p.count > 2 && p[2] == "right"
+            let release = Timer(timeInterval: 1.5, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    let menus = NSApp.windows.filter { $0.isVisible && $0.className.contains("Menu") }
+                    Log.debug("hold: menu \(menus.isEmpty ? "did not open" : "open, \(Int(menus[0].frame.width))x\(Int(menus[0].frame.height))")")
+                    DebugBridge.shared.postMouse(right ? .rightMouseUp : .leftMouseUp, at: at)
+                    menus.forEach { $0.close() }
+                }
+            }
+            RunLoop.main.add(release, forMode: .common)
+            postMouse(right ? .rightMouseDown : .leftMouseDown, at: at)
         case "calls":
             if let c = ws.context { c.callDirection = arg == "out" ? .outgoing : .incoming; Task { await ws.loadCalls(c) } }
         case "addstep": ws.addCurrentToTrace()
@@ -409,6 +430,13 @@ final class DebugBridge {
         }
         if let d = ws.document { s += "doclang=\(d.languageName) tokens=\(d.syntax.tokens.count) outline=\(d.syntax.flatOutline.prefix(6).map(\.name))\n" }
         Log.debug("DUMP\n" + s)
+    }
+
+    private func postMouse(_ type: NSEvent.EventType, at point: NSPoint) {
+        guard let w = mainWindow,
+              let e = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                         windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        NSApp.postEvent(e, atStart: false)
     }
 
     /// The active repository's window, else the first main window on screen.

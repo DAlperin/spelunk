@@ -51,7 +51,7 @@ SCIP index if there is one, starts the working-copy review, and opens `README.md
 - The context pane on the right (toggle it with the rightmost toolbar button) follows what you are
   doing. Its Panes menu switches between Context, Claude, Conversation, Code Paths, Outline,
   Bookmarks and Problems.
-- The toolbar has Back and Forward, a repository menu (restart the language server, run cargo
+- The toolbar has Back (hold it for the trail of places you have been) and Forward, a repository menu (restart the language server, run cargo
   clippy, generate the SCIP index, reveal in Finder), the review menu, the diff mode picker while a
   reviewed file is open, and Ask and Trace buttons.
 
@@ -137,6 +137,14 @@ provider (see [Code intelligence](#code-intelligence)).
 several definitions the status bar says how many and the first is shown. ⌘[ and ⌘] (or the toolbar
 arrows) move back and forward through the places you have been, returning to the exact line and to
 the same version of the file.
+
+Hold the toolbar's Back button for the trail: the place you are at and up to eleven places behind
+it, newest first, each with its enclosing item, its file and line, and how you got there (file,
+search, definition, caller, callee, reference, implementation, hunk, path step, thread, Claude, or
+jump for anything else). Choose a place to go straight back to it; the places passed over move to
+Forward. "Keep the Last N as a Code Path" at the bottom of the menu makes a new code path from the
+listed places, oldest first, and opens it on its last step, which is where you are. The same
+command is Code Paths › Keep Trail as Code Path, and "Keep Trail as Code Path" in the palette.
 
 The editor's context menu also has Show Callers, Show Callees, code path and bookmark commands,
 "Add Review Comment…" when the review has a pull request, "Ask Claude About This…", and "Generate
@@ -275,6 +283,9 @@ value is built, where a bug travels. Paths are kept per repository.
   implementation, or added by hand. Navigating never adds steps on its own.
 - New paths come from the Code Paths pane's menu or the palette: New Code Path, New Code Path from
   Cursor, or Generate with Claude….
+- A path can also be made after the fact: hold the Back button and choose "Keep the Last N as a
+  Code Path" (see [Go to definition, back and forward](#go-to-definition-back-and-forward)). Each
+  step keeps how its place was reached, and consecutive places on the same line count once.
 - In the Code Paths pane, click a step to go to it. Right-click any step to edit its note, move it
   up or down, set its location to the cursor, or remove it. The path menu at the top of the pane
   also has Rename…, Duplicate and Delete.

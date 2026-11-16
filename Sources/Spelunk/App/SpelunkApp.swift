@@ -63,6 +63,8 @@ struct SpelunkApp: App {
             CommandMenu("Code Paths") {
                 Button("Add Location to Code Path") { model.workspace?.addCurrentToTrace() }.keyboardShortcut("t", modifiers: [.command, .shift])
                 Button("New Code Path") { model.workspace?.newCodePath(fromCursor: false) }
+                Button("Keep Trail as Code Path") { model.workspace?.keepTrailAsCodePath() }
+                    .disabled((model.workspace?.backStack.isEmpty ?? true))
                 Button("Import Code Path from Clipboard") {
                     model.workspace?.importCodePath(NSPasteboard.general.string(forType: .string) ?? "")
                 }

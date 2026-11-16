@@ -37,6 +37,7 @@ Other shortcuts outside the menu bar:
 |---|---|---|
 | ⌃1 … ⌃9 | Review menu in the toolbar | Show the open review at that position (the working copy is first) |
 | ⌘0 … ⌘9 | Bookmarks pane, while it is showing | Open the first ten bookmarks |
+| Press and hold | Back button in the toolbar | List the trail of recent places; choose one to return to it, or keep them as a code path |
 | ⌘-click | Code view | Go to definition |
 | Double-click | Gutter | Toggle a bookmark on that line |
 
@@ -124,6 +125,7 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Close Review | | a review other than the working copy is shown |
 | Add Location to Code Path | ⇧⌘T | a file is open |
 | New Code Path, New Code Path from Cursor | | always / a file is open |
+| Keep Trail as Code Path | | there is somewhere to go back to |
 | Import Code Path from Clipboard | | always |
 | Copy Code Path as Text | | a path is active |
 | Next Code Path Step / Previous Code Path Step | ⌥⌘↓ / ⌥⌘↑ | a code path is active |

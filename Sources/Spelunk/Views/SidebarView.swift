@@ -371,7 +371,7 @@ struct SearchView: View {
                     Section {
                         if !search.collapsed.contains(g.path) {
                             ForEach(g.matches) { m in
-                                Button { ws.open(m.location, edge: .manual, reason: .browse) } label: { MatchRow(match: m) }
+                                Button { ws.open(m.location, edge: .manual, reason: .search) } label: { MatchRow(match: m) }
                                     .buttonStyle(.plain)
                             }
                         }

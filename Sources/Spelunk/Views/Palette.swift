@@ -243,6 +243,8 @@ enum PaletteCommands {
         }
         add("Go Back", nil, "⌘[", icon: "chevron.left", when: !ws.backStack.isEmpty) { ws.goBack() }
         add("Go Forward", nil, "⌘]", icon: "chevron.right", when: !ws.forwardStack.isEmpty) { ws.goForward() }
+        add("Keep Trail as Code Path", "The places Back would return to, as a new code path", icon: "point.topleft.down.to.point.bottomright.curvepath",
+            when: !ws.backStack.isEmpty) { ws.keepTrailAsCodePath() }
         add("Go to Definition", nil, "⇧⌘D", icon: "arrow.right.circle", when: ws.cursor != nil) {
             if let p = ws.cursor { ws.goToDefinition(at: p) }
         }

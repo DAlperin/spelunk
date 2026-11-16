@@ -94,8 +94,10 @@ final class Workspace {
     var foldsVersion = 0
     var cursor: SourcePos?
     var context: SymbolContext?
-    var backStack: [CodeLocation] = []
-    var forwardStack: [CodeLocation] = []
+    var backStack: [TrailEntry] = []
+    var forwardStack: [TrailEntry] = []
+    /// How the place the editor is at was reached, for the trail.
+    var currentArrival: TrailArrival = .file
     var statusMessage: String?
     /// How the current location was reached; becomes the edge of a step added here.
     var arrival: (edge: TraceEdge, source: IntelSource)?
@@ -551,10 +553,11 @@ final class Workspace {
     func open(_ loc: CodeLocation, record: Bool = true, edge: TraceEdge? = nil, title: String? = nil, source: IntelSource = .manual,
               reason: NavReason = .manual, generation: Int? = nil) {
         if let generation { guard isCurrentNavigation(generation) else { return } } else { beginNavigation(reason) }
-        if SourceLanguage.from(path: loc.path) == .markdown, loc.path != document?.path || loc.range.start.line > 0 || reason == .browse {
+        if SourceLanguage.from(path: loc.path) == .markdown, loc.path != document?.path || loc.range.start.line > 0 || reason == .browse || reason == .search {
             markdownSource = loc.range.start.line > 0
         }
-        if record, let cur = currentLocation, cur != loc { backStack.append(cur); forwardStack.removeAll() }
+        if record, let here = trailHere, here.location != loc { backStack.append(here); forwardStack.removeAll() }
+        if navReason != .history { currentArrival = TrailArrival(edge: edge, reason: navReason) }
         // A location names the text it belongs to. Review-side locations open that side's document;
         // everything else (code intelligence answers, files, history) is the working copy.
         if let v = loc.version, v != .workingCopy {
@@ -598,24 +601,13 @@ final class Workspace {
     /// Shows a document that is not the working copy (review before/after).
     func show(_ doc: SourceDocument, line: Int, reason: NavReason = .manual, generation: Int? = nil) {
         if let generation { guard isCurrentNavigation(generation) else { return } } else { beginNavigation(reason) }
-        if let cur = currentLocation, cur.path != doc.path || document?.version != doc.version { backStack.append(cur) }
+        if let here = trailHere, here.location.path != doc.path || document?.version != doc.version { backStack.append(here) }
+        currentArrival = TrailArrival(edge: nil, reason: navReason)
         document = doc
         if doc.isWorkingCopy { openInServer(doc) }
         selection = SourceRange(line: line)
         cursor = SourcePos(line: line, col: 0)
         revealRequest += 1
-    }
-
-    func goBack() {
-        guard let loc = backStack.popLast() else { return }
-        if let cur = currentLocation { forwardStack.append(cur) }
-        open(loc, record: false, reason: .history)
-    }
-
-    func goForward() {
-        guard let loc = forwardStack.popLast() else { return }
-        if let cur = currentLocation { backStack.append(cur) }
-        open(loc, record: false, reason: .history)
     }
 
     // MARK: Symbol interactions

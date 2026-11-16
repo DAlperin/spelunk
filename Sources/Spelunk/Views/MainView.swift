@@ -176,8 +176,7 @@ struct MainToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
-            Button { ws.goBack() } label: { Image(systemName: "chevron.left") }
-                .disabled(ws.backStack.isEmpty).help("Back (⌘[)")
+            BackButton(ws: ws)
             Button { ws.goForward() } label: { Image(systemName: "chevron.right") }
                 .disabled(ws.forwardStack.isEmpty).help("Forward (⌘])")
         }

@@ -4,7 +4,7 @@ import Foundation
 /// pane shows, whether the diff is shown) is decided here from the reason, in one place.
 enum NavReason: Equatable {
     case hunk, step, thread, symbol, definition, reference, history, citation, search, manual
-    /// Opening a file from the Files tab, search results or the palette.
+    /// Opening a file from the Files tab or the palette; `search` is a result in the Search tab.
     case browse
     /// A click inside the code: updates the symbol context but is not a move.
     case click
@@ -28,7 +28,7 @@ extension Workspace {
             if !contextPinned { contextFocus = .symbol }
         case .thread:
             diffShown = true
-        case .browse:
+        case .browse, .search:
             Guide.shared.note(.openedFile)
             if review?.follows == true { diffShown = false }
         case .history:

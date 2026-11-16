@@ -45,8 +45,8 @@ swift test
 SPELUNK_IT_REPO=~/path/to/cargo/workspace swift test --filter IntegrationTests
 ```
 
-The unit tests are in `Tests/SpelunkTests`: `CoreTests`, `RulesTests`, `GrammarTests` and
-`DisplayDocTests`. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
+The unit tests are in `Tests/SpelunkTests`: `CoreTests`, `RulesTests`, `GrammarTests`,
+`DisplayDocTests` and `TrailTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
 and exercise `rust-analyzer scip` and a live rust-analyzer; they skip when the variable is unset or
 rust-analyzer is not found.
 
@@ -146,6 +146,7 @@ fatal. The conventions that follow from it:
 |---|---|
 | `Workspace.swift` | Per-window state: files, navigation, reviews, threads, diff modes, inline blocks |
 | `Navigation.swift` | Navigation reasons and generations, closing and switching reviews |
+| `Trail.swift` | The back and forward stacks as places with how each was reached, and turning the trail into a code path |
 | `Files.swift` | VCS detection and file listing, the file tree, file classification, `SourceDocument` and the document cache |
 | `SCM.swift` | The jj change graph or git log, working-copy status, and jj commands |
 | `CommitGraph.swift` | Lane layout for the history graph |
@@ -174,6 +175,7 @@ fatal. The conventions that follow from it:
 | `AttachmentViews.swift` | Attachment cards and structured payloads |
 | `ReviewGitHubViews.swift` | Pull request conversation, pending review bar and submission |
 | `RuleWriter.swift` | New Rule from Description |
+| `TrailMenu.swift` | The toolbar's Back button and its trail menu |
 | `Palette.swift` | File and command palettes |
 | `Vim.swift` | Vim navigation for the code view |
 | `SettingsView.swift` | The Settings window |
@@ -254,7 +256,8 @@ Some commands, with the full list in `DebugBridge.run`:
 | Command | Action |
 |---|---|
 | `openrepo <path>`, `newwindow`, `windows` | Open a repository, open a window, log windows |
-| `open <path>:<line>`, `click <line>:<col>`, `def <line>:<col>`, `back` | Navigate |
+| `open <path>:<line>`, `click <line>:<col>`, `def <line>:<col>`, `back [n]`, `searchgo <n>` | Navigate |
+| `trail`, `keeptrail`, `hold <x> <y>` | Log the trail, keep it as a code path, press and hold at a point (the Back button's menu) |
 | `review jj:<from>:<to>`, `review git:<base>:<head>`, `review pr:<n>`, `review wc` | Open a review |
 | `hunk next\|prev`, `selecthunk <text>`, `mode inline\|split\|after\|before`, `commit next\|prev\|all\|<n>` | Move through a review |
 | `triage`, `groupclaude`, `ask <question>`, `trace <question>` | Run Claude features |
