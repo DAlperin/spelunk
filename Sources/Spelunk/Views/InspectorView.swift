@@ -1024,7 +1024,9 @@ struct OutlinePanel: View {
                             Text(item.kind == .impl ? item.detail : item.name).font(.callout.monospaced()).lineLimit(1)
                             if item.isTest { Tag("test", tint: ChangeTier.tests.color) }
                             Spacer()
-                            Text(verbatim: "\(item.lineCount) L").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+                            Text(verbatim: item.lineCount > 1 ? "\(item.range.start.line + 1)–\(item.range.end.line + 1)" : "\(item.range.start.line + 1)")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+                                .help("Lines \(item.range.start.line + 1) to \(item.range.end.line + 1), \(item.lineCount) line\(item.lineCount == 1 ? "" : "s")")
                         }
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain)
