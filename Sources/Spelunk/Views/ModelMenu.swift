@@ -1,43 +1,56 @@
 import SwiftUI
 
-/// Compact picker for the model and effort a Claude feature uses.
+/// Compact picker for the model and effort of one or more Claude features. With several features
+/// the menu has a section for each, and the label names each feature's model when they differ.
 struct ModelMenu: View {
-    let task: ClaudeTask
-    @AppStorage private var model: String
-    @AppStorage private var effort: String
+    let tasks: [ClaudeTask]
+    /// Bumped when a setting changes, here or in Settings, so the label reads the new values.
+    @State private var revision = 0
 
-    init(task: ClaudeTask) {
-        self.task = task
-        _model = AppStorage(wrappedValue: "", task.modelKey)
-        _effort = AppStorage(wrappedValue: "", task.effortKey)
+    init(task: ClaudeTask) { tasks = [task] }
+    init(tasks: [ClaudeTask]) { self.tasks = tasks }
+
+    private func model(_ t: ClaudeTask) -> String { Claude.model(for: t) }
+    private func effort(_ t: ClaudeTask) -> String { UserDefaults.standard.string(forKey: t.effortKey) ?? "" }
+    private func set(_ value: String, _ key: String) { UserDefaults.standard.set(value, forKey: key); revision += 1 }
+
+    private func summary(_ t: ClaudeTask) -> String {
+        ClaudeModels.label(model(t)) + (effort(t).isEmpty ? "" : " · \(effort(t))")
     }
 
-    var current: String { model.isEmpty ? task.defaultModel : model }
+    private var label: String {
+        let summaries = tasks.map(summary)
+        if Set(summaries).count <= 1 { return summaries.first ?? "" }
+        return zip(tasks, summaries).map { "\($0.label) \($1)" }.joined(separator: ", ")
+    }
 
     var body: some View {
+        let _ = revision
         Menu {
-            Section("Model for \(task.label.lowercased())") {
-                ForEach(ClaudeModels.aliases, id: \.id) { m in
-                    Button { model = m.id } label: {
-                        if current == m.id { Label(m.label, systemImage: "checkmark") } else { Text(m.label) }
+            ForEach(tasks) { t in
+                Section(tasks.count > 1 ? t.label : "Model for \(t.label.lowercased())") {
+                    ForEach(ClaudeModels.aliases, id: \.id) { m in
+                        Button { set(m.id, t.modelKey) } label: {
+                            if model(t) == m.id { Label(m.label, systemImage: "checkmark") } else { Text(m.label) }
+                        }
                     }
-                }
-            }
-            Section("Effort") {
-                Button { effort = "" } label: { effort.isEmpty ? Label("Default", systemImage: "checkmark") : Label("Default", systemImage: "") }
-                ForEach(ClaudeModels.efforts, id: \.self) { e in
-                    Button { effort = e } label: {
-                        if effort == e { Label(e, systemImage: "checkmark") } else { Text(e) }
+                    Menu("Effort: \(effort(t).isEmpty ? "default" : effort(t))") {
+                        Button { set("", t.effortKey) } label: { effort(t).isEmpty ? Label("Default", systemImage: "checkmark") : Label("Default", systemImage: "") }
+                        ForEach(ClaudeModels.efforts, id: \.self) { e in
+                            Button { set(e, t.effortKey) } label: {
+                                if effort(t) == e { Label(e, systemImage: "checkmark") } else { Text(e) }
+                            }
+                        }
                     }
                 }
             }
         } label: {
-            Text(ClaudeModels.label(current) + (effort.isEmpty ? "" : " · \(effort)"))
-                .font(.caption)
+            Text(label).font(.caption)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("Claude model and effort for \(task.label.lowercased())")
+        .help("Claude model and effort for " + tasks.map { $0.label.lowercased() }.joined(separator: " and "))
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in revision += 1 }
     }
 }
 

@@ -48,7 +48,6 @@ struct ClaudePane: View {
                 Button("Ask", action: ask).keyboardShortcut(.return, modifiers: .command).disabled(question.isEmpty)
                     .buttonStyle(.borderedProminent)
                     .help("Ask the question (⌘↩)")
-                ModelMenu(task: .ask).padding(.trailing, 10)
                 Button("Trace") {
                     ws.generateTrace(question, includeAnchor: anchor)
                     question = ""
@@ -56,8 +55,8 @@ struct ClaudePane: View {
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
                 .disabled(question.isEmpty)
                 .help("Turn the question into a code path (⇧⌘↩)")
-                ModelMenu(task: .trace)
                 Spacer()
+                ModelMenu(tasks: [.ask, .trace])
             }
             .controlSize(.small)
         }
