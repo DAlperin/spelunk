@@ -25,6 +25,8 @@ struct PaletteView: View {
     @State private var symbolResults: [PaletteItem] = []
     @State private var symbolTask: Task<Void, Never>?
     @FocusState private var focused: Bool
+    /// The height of the result rows, so a short list makes a short palette.
+    @State private var listHeight: CGFloat = 380
 
     private var query: String { ws.paletteQuery }
 
@@ -41,9 +43,9 @@ struct PaletteView: View {
                     .onKeyPress(.downArrow) { move(1); return .handled }
                     .onKeyPress(.upArrow) { move(-1); return .handled }
                     .onKeyPress(.escape) { ws.palette = nil; return .handled }
-                Text(mode == .files ? "⌘K" : "⇧⌘K").font(.caption).foregroundStyle(.tertiary)
+                KeyCap(mode == .files ? "⌘K" : "⇧⌘K")
             }
-            .padding(12)
+            .padding(.horizontal, 14).padding(.vertical, 12)
             Divider()
             let list = items
             ScrollViewReader { proxy in
@@ -55,19 +57,19 @@ struct PaletteView: View {
                                 .onTapGesture { selection = i; run() }
                         }
                         if list.isEmpty {
-                            Text(emptyText).font(.callout).foregroundStyle(.secondary).padding(12)
+                            Text(emptyText).font(.callout).foregroundStyle(.secondary).padding(.horizontal, 14).padding(.vertical, 8)
                         }
                     }
+                    .padding(.vertical, 6)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                     .id(ws.paletteQuery + (mode == .files ? "f" : "c") + "\(symbolResults.count)")
                 }
-                .frame(maxHeight: 380)
+                .frame(height: min(listHeight, 380))
                 .onChange(of: selection) { proxy.scrollTo(selection, anchor: .center) }
             }
         }
         .frame(width: 640)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.secondary.opacity(0.25)))
-        .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
+        .floatingPanel()
         .onAppear { focused = true }
         .onChange(of: ws.paletteQuery) {
             selection = 0
@@ -85,7 +87,7 @@ struct PaletteView: View {
     @ViewBuilder
     private func row(_ item: PaletteItem, selected: Bool) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: item.icon).frame(width: 18).foregroundStyle(selected ? .white : .secondary)
+            Image(systemName: item.icon).font(.callout).frame(width: 18).foregroundStyle(selected ? .white : .secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title).lineLimit(1)
                 if let s = item.subtitle {
@@ -95,9 +97,9 @@ struct PaletteView: View {
             Spacer()
             if let d = item.detail { Text(d).font(.caption.monospaced()).foregroundStyle(selected ? .white.opacity(0.8) : .secondary) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 6)
+        .padding(.horizontal, 8).padding(.vertical, 5)
         .foregroundStyle(selected ? .white : .primary)
-        .background(selected ? Color.accentColor : Color.clear)
+        .selectedRow(selected)
     }
 
     private func move(_ d: Int) {

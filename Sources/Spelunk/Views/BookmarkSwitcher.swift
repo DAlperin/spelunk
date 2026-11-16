@@ -48,7 +48,7 @@ struct BookmarkSwitcher: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            status.padding(12)
+            status.padding(.horizontal, 14).padding(.vertical, 12)
             Divider()
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -61,20 +61,21 @@ struct BookmarkSwitcher: View {
                     .onChange(of: query) { selection = 0 }
                 Button { Task { await scm.fetchAllRemotes() } } label: { Label("Fetch", systemImage: "arrow.down.circle") }
                     .help("jj git fetch --all-remotes")
+                    .controlSize(.small)
                     .disabled(scm.busy != nil)
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .padding(.horizontal, 14).padding(.vertical, 8)
             if let busy = scm.busy {
                 HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(busy) }
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 6)
+                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 14).padding(.bottom, 8)
             } else if let e = scm.lastError {
                 Text(e).font(.caption).foregroundStyle(Tint.negative).lineLimit(4).textSelection(.enabled)
-                    .padding(.horizontal, 12).padding(.bottom, 6)
+                    .padding(.horizontal, 14).padding(.bottom, 8)
             }
             Divider()
             list
         }
-        .frame(width: 460, height: 480)
+        .frame(width: 460)
         .onAppear { focused = true; scm.lastError = nil }
         .task { await scm.refreshPosition(kind: ws.vcs.kind) }
     }
@@ -92,11 +93,9 @@ struct BookmarkSwitcher: View {
                 }
                 if let l = p.latest {
                     if p.behind == 0 {
-                        Label("Up to date with \(l.label) as of the last fetch", systemImage: "checkmark.circle")
-                            .foregroundStyle(Tint.positive).font(.caption)
+                        statusLine("Up to date with \(l.label) as of the last fetch", icon: "checkmark.circle.fill", tint: Tint.positive)
                     } else {
-                        Label("\(l.label) is \(BookmarkChip.count(p.behind)) commit\(p.behind == 1 ? "" : "s") ahead of @", systemImage: "arrow.down.circle")
-                            .foregroundStyle(Tint.caution).font(.caption)
+                        statusLine("\(l.label) is \(BookmarkChip.count(p.behind)) commit\(p.behind == 1 ? "" : "s") ahead of @", icon: "arrow.down.circle.fill", tint: Tint.caution)
                         HStack(spacing: 6) {
                             Button("New Change on \(l.label)") { switchTo(l) }
                                 .help("jj new \(l.label)" + (p.ahead > 0 ? "; your changes stay where they are" : ""))
@@ -115,6 +114,18 @@ struct BookmarkSwitcher: View {
         }
     }
 
+    /// The state of `@` against the bookmark's newest copy: a tinted icon and a plain sentence.
+    private func statusLine(_ text: String, icon: String, tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: icon).foregroundStyle(tint)
+            Text(verbatim: text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.callout)
+    }
+
+    private static let rowHeight: CGFloat = 44
+    private static let visibleRows = 8
+
     private var list: some View {
         let refs = matches
         return ScrollViewReader { proxy in
@@ -127,10 +138,13 @@ struct BookmarkSwitcher: View {
                             .onTapGesture { switchTo(refs[i]) }
                     }
                     if refs.isEmpty {
-                        Text(scm.bookmarkRefs.isEmpty ? "No bookmarks" : "No bookmark matches").font(.callout).foregroundStyle(.secondary).padding(12)
+                        Text(scm.bookmarkRefs.isEmpty ? "No bookmarks" : "No bookmark matches").font(.callout).foregroundStyle(.secondary)
+                            .padding(.horizontal, 8).frame(height: Self.rowHeight)
                     }
                 }
+                .padding(6)
             }
+            .frame(height: CGFloat(min(max(refs.count, 1), Self.visibleRows)) * Self.rowHeight + 12)
             .onChange(of: selection) { proxy.scrollTo(selection) }
         }
     }
@@ -140,20 +154,22 @@ struct BookmarkSwitcher: View {
             HStack(spacing: 6) {
                 Text(b.name).font(.body.weight(.medium)).lineLimit(1).truncationMode(.middle)
                 if let r = b.remote {
-                    Tag(r, tint: Tint.info)
+                    Tag(r, tint: selected ? .white : Tint.info)
                 }
                 if b.label == scm.position?.base {
-                    Image(systemName: "checkmark").font(.caption).foregroundStyle(Tint.positive).help("@ is on this bookmark")
+                    Image(systemName: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(selected ? .white : Tint.positive).help("@ is on this bookmark")
                 }
                 Spacer(minLength: 4)
-                Text(b.changeId).font(.codeCaption).foregroundStyle(Tint.changeID)
-                Text(b.ago.replacingOccurrences(of: " ago", with: "")).font(.caption2).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+                Text(b.changeId).font(.codeCaption).foregroundStyle(selected ? .white : Tint.changeID)
+                Text(b.ago.replacingOccurrences(of: " ago", with: "")).font(.caption).foregroundStyle(selected ? AnyShapeStyle(.white.opacity(0.8)) : AnyShapeStyle(.tertiary)).lineLimit(1).fixedSize()
             }
             Text(b.description.isEmpty ? "(no description)" : b.description)
-                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                .font(.caption).foregroundStyle(selected ? AnyShapeStyle(.white.opacity(0.8)) : AnyShapeStyle(.secondary)).lineLimit(1)
         }
-        .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(selected ? Color.accentColor.opacity(0.18) : .clear)
+        .padding(.horizontal, 8)
+        .frame(height: Self.rowHeight)
+        .foregroundStyle(selected ? .white : .primary)
+        .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
     }
 
     private func switchTo(_ b: BookmarkRef) {

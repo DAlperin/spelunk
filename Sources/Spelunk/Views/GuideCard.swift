@@ -10,7 +10,7 @@ struct GuideCard: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             if guide.collapsed {
-                progress.padding(.horizontal, 12).padding(.bottom, 10)
+                progress.padding(.horizontal, 14).padding(.bottom, 12)
             } else {
                 Divider()
                 VStack(alignment: .leading, spacing: 10) {
@@ -22,19 +22,17 @@ struct GuideCard: View {
                     if let s = guide.focus { stepBody(s) } else { finishedBody }
                     if showList { stepList }
                 }
-                .padding(12)
+                .padding(14)
                 .animation(.easeOut(duration: 0.2), value: guide.justDone)
             }
         }
         .frame(width: 340)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.secondary.opacity(0.25)))
-        .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+        .floatingPanel()
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "flashlight.on.fill").foregroundStyle(Tint.caution)
+            Image(systemName: "flashlight.on.fill").foregroundStyle(Color.accentColor)
             Text("Getting Started").font(.headline)
             Spacer()
             Text("\(guide.doneCount) of \(Guide.steps.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
@@ -45,7 +43,7 @@ struct GuideCard: View {
             Button { guide.close() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.borderless).help("Close the guide. Help › Getting Started opens it again.")
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
+        .padding(.horizontal, 14).padding(.vertical, 10)
         .contentShape(Rectangle())
         .onTapGesture { if guide.collapsed { withAnimation(.easeOut(duration: 0.15)) { guide.collapsed = false } } }
     }
@@ -53,7 +51,7 @@ struct GuideCard: View {
     private var progress: some View {
         HStack(spacing: 3) {
             ForEach(Guide.steps) { s in
-                Capsule().fill(guide.isDone(s) ? Tint.positive : s.id == guide.focus?.id ? Tint.caution : Color.secondary.opacity(0.25))
+                Capsule().fill(guide.isDone(s) ? Tint.positive : s.id == guide.focus?.id ? Color.accentColor : Color.secondary.opacity(0.25))
                     .frame(height: 3)
             }
         }
@@ -68,9 +66,9 @@ struct GuideCard: View {
         }
         HStack(spacing: 10) {
             Button(showList ? "Hide Steps" : "All Steps") { withAnimation(.easeOut(duration: 0.15)) { showList.toggle() } }
-                .buttonStyle(.borderless).font(.caption)
+                .buttonStyle(.link).font(.callout)
             if !guide.isDone(s) {
-                Button("Skip") { guide.skip(s) }.buttonStyle(.borderless).font(.caption)
+                Button("Skip") { guide.skip(s) }.buttonStyle(.link).font(.callout)
             }
             Spacer()
             if let m = s.showMe {
@@ -88,7 +86,7 @@ struct GuideCard: View {
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         HStack {
             Button(showList ? "Hide Steps" : "All Steps") { withAnimation(.easeOut(duration: 0.15)) { showList.toggle() } }
-                .buttonStyle(.borderless).font(.caption)
+                .buttonStyle(.link).font(.callout)
             Spacer()
             Button("Close") { guide.close() }.controlSize(.small).buttonStyle(.borderedProminent)
         }
@@ -106,7 +104,7 @@ struct GuideCard: View {
                         Spacer()
                     }
                     .padding(.vertical, 3).padding(.horizontal, 6)
-                    .background(s.id == guide.focus?.id ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                    .background(s.id == guide.focus?.id ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
