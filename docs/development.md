@@ -178,7 +178,8 @@ fatal. The conventions that follow from it:
 | `SettingsView.swift` | The Settings window |
 | `ModelMenu.swift` | Model and effort pickers |
 | `LanguagesSettings.swift` | Grammar management in Settings |
-| `Theme.swift` | Fonts and colors |
+| `Theme.swift` | The code font and the colors: syntax, diff, and the tints the rest of the UI uses by meaning (`Tint`) |
+| `Style.swift` | The type scale, corner radii and shared pieces: `Tag`, `KeyCap`, `PaneHint`, notice and code boxes, floating panels |
 
 ## Storage
 
@@ -256,7 +257,7 @@ Some commands, with the full list in `DebugBridge.run`:
 | `review jj:<from>:<to>`, `review git:<base>:<head>`, `review pr:<n>`, `review wc` | Open a review |
 | `hunk next\|prev`, `selecthunk <text>`, `mode inline\|split\|after\|before`, `commit next\|prev\|all\|<n>` | Move through a review |
 | `triage`, `groupclaude`, `ask <question>`, `trace <question>` | Run Claude features |
-| `palette files\|commands`, `ptype <text>`, `pclose`, `tab <name>`, `pane <name>` | Drive the UI |
+| `palette files\|commands`, `ptype <text>`, `pclose`, `tab <name>`, `pane <name>`, `appearance light\|dark\|system` | Drive the UI |
 | `key <chars>`, `ctrlkey <char>`, `keycode <n>`, `clickat <x> <y>` | Post input events |
 | `dump` | Log the workspace, review, jobs and source control state |
 | `snapshot <png>`, `record <dir>`, `recordstop` | Capture the window as a PNG, or as JPEG frames about ten times a second |
