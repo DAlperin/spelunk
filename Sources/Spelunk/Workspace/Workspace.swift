@@ -261,7 +261,7 @@ final class Workspace {
     @ObservationIgnored private var inspectorBeforeSplit: Bool?
 
     /// The editor is drawing both versions side by side.
-    var splitActive: Bool { review != nil && diffShown && diffMode == .split }
+    var splitActive: Bool { review != nil && diffShown && diffMode == .split && reviewPage == nil }
 
     /// Hides the inspector while the split view is on, and puts it back afterwards. Opening the
     /// inspector by hand during the split view keeps it open.
@@ -278,6 +278,8 @@ final class Workspace {
     /// The old side of the selected file, for the split view's left pane.
     var splitDocument: SourceDocument?
     var selectedHunkID: String?
+    /// The page of the review the editor area shows in place of a file. Moving to a file closes it.
+    var reviewPage: ReviewPage? { didSet { syncSplitInspector() } }
 
     var jobs: [ClaudeJob] = []
     @ObservationIgnored var jobTasks: [UUID: Task<Void, Never>] = [:]
@@ -939,17 +941,22 @@ final class Workspace {
             pinnedReviews.append(r)
             activateReview(target.key)
         }
-        func selectFirst() {
-            let focused = focusPath.flatMap { p in r.allHunks.first { $0.path == p } }
-            if let first = focused ?? r.tierSections.first?.hunks.first ?? r.allHunks.first { selectHunk(first) }
+        /// A review opened on a file starts at that file's first hunk; any other starts on its front page.
+        func selectFocused() {
+            guard let p = focusPath else { return }
+            if let h = r.allHunks.first(where: { $0.path == p }) ?? r.tierSections.first?.hunks.first ?? r.allHunks.first { selectHunk(h) }
         }
-        if let p = focusPath, r.state == .ready, r.allHunks.contains(where: { $0.path == p }) { selectFirst() }
+        if let p = focusPath, r.state == .ready, r.allHunks.contains(where: { $0.path == p }) { selectFocused() }
         Task {
             await r.load()
             await checkFreshness([r])
             if Prefs.headServer, r.files.contains(where: { $0.path.hasSuffix(".rs") }) { await r.startHeadIntel() }
             guard review === r else { return }
-            if selectedHunkID == nil || !r.allHunks.contains(where: { $0.id == selectedHunkID }) { selectFirst() }
+            if selectedHunkID == nil { selectFocused() }
+            else if !r.allHunks.contains(where: { $0.id == selectedHunkID }) {
+                selectedHunkID = nil
+                if focusPath == nil { reviewPage = .overview } else { selectFocused() }
+            }
         }
     }
 

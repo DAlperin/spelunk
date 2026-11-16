@@ -269,6 +269,9 @@ enum PaletteCommands {
             add("Review Uncommitted Git Changes", "HEAD → working tree", icon: "doc.badge.ellipsis") { ws.startReview(.git(base: "HEAD", head: nil)) }
             add("Review GitHub Pull Request…", "list open PRs", icon: "arrow.triangle.pull") { ws.sidebarTab = .scm; ws.scmSection = .pullRequests }
         }
+        add("Review Overview", "the review's front page: description, commits, tiers and groups", icon: "doc.text.image", when: hasReview) {
+            ws.showReviewOverview()
+        }
         add("Triage Review with Claude", ws.review?.title, icon: "sparkles", when: hasReview) {
             if let r = ws.review { Task { await r.triageWithClaude() } }
         }

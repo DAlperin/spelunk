@@ -202,7 +202,7 @@ struct MainToolbar: ToolbarContent {
                     .help("Close this review and go back to the working copy (⌥⌘W)")
             }
 
-            if ws.diffPickerApplies {
+            if ws.diffPickerApplies, ws.reviewPage == nil {
                 Picker("Diff", selection: Binding(get: { ws.diffShown ? ws.diffMode : .off }, set: { ws.setDiffMode($0) })) {
                     ForEach(DiffMode.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -352,6 +352,30 @@ struct EditorColumn: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let page = ws.reviewPage, let r = ws.review {
+                ReviewPageView(ws: ws, review: r, page: page)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                fileArea
+            }
+            if let r = ws.review, r.pullRequest != nil {
+                Divider()
+                PendingReviewBar(ws: ws, review: r)
+            }
+            Divider()
+            StatusBar(ws: ws)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if Guide.shared.visible {
+                GuideCard(ws: ws).padding(.trailing, 18).padding(.bottom, 36)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: Guide.shared.visible)
+    }
+
+    /// The open file with its breadcrumb bar and the banners above it.
+    @ViewBuilder private var fileArea: some View {
             BreadcrumbBar(ws: ws)
             Divider()
             if ws.reviewing, let r = ws.review, let id = ws.selectedHunkID, let h = r.allHunks.first(where: { $0.id == id }),
@@ -388,20 +412,6 @@ struct EditorColumn: View {
                 ContentUnavailableView("No file open", systemImage: "doc.text", description: Text("Pick a file from the sidebar, or press ⌘K."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if let r = ws.review, r.pullRequest != nil {
-                Divider()
-                PendingReviewBar(ws: ws, review: r)
-            }
-            Divider()
-            StatusBar(ws: ws)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if Guide.shared.visible {
-                GuideCard(ws: ws).padding(.trailing, 18).padding(.bottom, 36)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: Guide.shared.visible)
     }
 }
 
@@ -550,7 +560,9 @@ struct StatusBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if let d = ws.document {
+            if let page = ws.reviewPage, ws.review != nil {
+                Text(page.statusLabel)
+            } else if let d = ws.document {
                 Text(d.languageName)
                 Text(verbatim: "\(d.lines.lineCount) lines").foregroundStyle(.secondary)
                 FoldMenu(ws: ws, document: d)
@@ -642,14 +654,15 @@ struct StatusIndicators: View {
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showIndex, arrowEdge: .top) { IndexPopover(ws: ws) }
-            if let d = ws.document, let tree = ws.intelTree(for: d) {
+            if ws.reviewPage == nil, let d = ws.document, let tree = ws.intelTree(for: d) {
                 Text(verbatim: "answers from the " + tree)
                     .foregroundStyle(tree == "working copy" ? Tint.caution : .secondary)
                     .help(tree == "working copy"
                           ? "This file is not the working copy, but definitions, references and hover come from the working copy's code at the matching place. Index the review head (in the Review tab's header) for answers about this version."
                           : "Definitions, references and hover come from a language server running on this review's own code.")
             }
-            if let r = ws.removedLineAtCaret { Text(verbatim: "Removed line \(r)").foregroundStyle(Tint.negative) }
+            if ws.reviewPage != nil { EmptyView() }
+            else if let r = ws.removedLineAtCaret { Text(verbatim: "Removed line \(r)").foregroundStyle(Tint.negative) }
             else if let c = ws.cursor { Text(verbatim: "Line \(c.line + 1)").foregroundStyle(.secondary) }
         }
     }

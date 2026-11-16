@@ -19,6 +19,7 @@ extension Workspace {
         navGeneration += 1
         navReason = reason
         if reason != .step && reason != .click { traces.currentStepID = nil }
+        if reason != .click { reviewPage = nil }
         switch reason {
         case .hunk:
             Guide.shared.note(.steppedHunk)
@@ -60,7 +61,7 @@ extension Workspace {
     }
 
     /// Makes a review active (nil: the working-copy review). Selection that belongs to the previous
-    /// review is cleared, then the new review's first hunk is selected.
+    /// review is cleared, and a review with no hunk selected shows its front page.
     /// `showList` brings the Review tab forward, for requests to open a review rather than to close one.
     func activateReview(_ key: String?, showList: Bool = true) {
         if key != nil { Guide.shared.note(.openedReview) }
@@ -74,6 +75,7 @@ extension Workspace {
             currentThreadID = nil
             splitDocument = nil
             traces.currentStepID = nil
+            reviewPage = nil
         }
         if showList { sidebarTab = .changes }
         if let r = review, !r.follows {
@@ -82,8 +84,6 @@ extension Workspace {
                 if case .githubPR = r.target { await r.refreshPullRequest() }
             }
         }
-        if let r = review, r.state == .ready, selectedHunkID == nil, let h = r.tierSections.first?.hunks.first ?? r.allHunks.first {
-            selectHunk(h)
-        }
+        if showList, review != nil, selectedHunkID == nil { reviewPage = .overview }
     }
 }

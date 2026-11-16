@@ -155,6 +155,8 @@ fatal. The conventions that follow from it:
 | `ClaudeJobs.swift` | Asks and generated traces as jobs, their persistence and caching |
 | `HeadIntel.swift` | A second rust-analyzer rooted at a review head |
 | `SemanticRules.swift` | Answering semantic rule conditions with the workspace's code intelligence |
+| `ReviewPages.swift` | The pages a review shows in the editor area, and the tier and file counts they list |
+| `Versions.swift` | The version chip: which text of a file is open and the other versions it can show |
 | `FileWatcher.swift` | FSEvents watch on the repository, ignoring VCS metadata and build output |
 
 ### `Sources/Spelunk/Views`
@@ -164,6 +166,7 @@ fatal. The conventions that follow from it:
 | `MainView.swift` | Window root, welcome screen, toolbar, review menu and picker, editor column, status bar, hunk strip |
 | `SidebarView.swift` | Sidebar tabs, file tree, search, fuzzy matching |
 | `ChangesView.swift` | The Review tab: review header, tier list, Triage menu, commit stepper, checkout |
+| `ReviewFrontPage.swift` | The review's front page in the editor area, and the review list's entry for it |
 | `SCMView.swift` | The History tab: change graph and pull request list |
 | `CodeView.swift` | The code view (`SourceTextView`), gutter, context menu, hunk boundary drawing |
 | `DisplayDoc.swift` | The displayed document: real lines interleaved with inline diff lines and embedded blocks |

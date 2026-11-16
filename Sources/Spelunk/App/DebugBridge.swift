@@ -164,6 +164,7 @@ final class DebugBridge {
             // version <label prefix>: picks an entry of the version chip's menu
             ws.versionInfo?.versions.first { $0.label.lowercased().hasPrefix(arg.lowercased()) }?.open()
         case "inspector": ws.showInspector = arg != "hide"
+        case "overview": ws.showReviewOverview()
         case "pane": if let p = InspectorPane.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(arg.lowercased()) }) { ws.inspectorPane = p }
         case "outline": ws.showOutline = arg != "close"
         case "problems": ws.showProblems = arg != "close"
@@ -398,6 +399,7 @@ final class DebugBridge {
         for srv in ws.servers where srv.status != .off { s += "server \(srv.spec.name) \(srv.status.label) in \(srv.serverRoot.path)\n" }
         if let d = ws.document { s += "language \(d.languageName) outline=\(d.syntax.flatOutline.count) tokens=\(d.syntax.tokens.count)\n" }
         if let v = ws.versionInfo { s += "version \(v.title) \(v.notReviewed ?? "-") versions=\(v.versions.map { ($0.current ? "*" : "") + $0.label + " " + $0.detail })\n" }
+        s += "page \(String(describing: ws.reviewPage)) hunk=\(ws.selectedHunkID ?? "-")\n"
         s += "diff shown=\(ws.diffShown) mode=\(ws.diffMode.rawValue) side=\(ws.reviewSide.rawValue) inspector=\(ws.showInspector)\n"
         let g = Guide.shared
         s += "guide visible=\(g.visible) closed=\(g.closed) focus=\(g.focus?.id ?? "-") done=\(Guide.steps.filter(g.isDone).map(\.id)) events=\(g.events.map(\.rawValue).sorted())\n"

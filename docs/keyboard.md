@@ -77,6 +77,7 @@ Letters are case-insensitive except J.
 | P | Previous pull request thread |
 | R | Resolve or unresolve the current thread |
 | Esc | Return the Context tab to the selected hunk after looking at a symbol |
+| Return | On the review's front page: start at the first hunk, or continue at the next unviewed important hunk |
 
 ## Editors and sheets
 
@@ -117,6 +118,7 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Show Review | | a review is open |
 | Review Working Copy, Review Stack Since trunk() | | jj repository |
 | Review Uncommitted Git Changes, Review GitHub Pull Request… | | the repository has git |
+| Review Overview | | a review is open (shows its front page) |
 | Triage Review with Claude | | a review is open |
 | Next Hunk / Previous Hunk | ⌘J / ⇧⌘J | a review is open |
 | Mark Hunk Viewed | ⇧⌘V | a hunk is selected |

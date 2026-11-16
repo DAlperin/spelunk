@@ -175,6 +175,7 @@ struct ChangesView: View {
                         }
                     }
                 } else {
+                    ReviewOverviewRow(ws: ws, review: review)
                     switch review.listMode {
                     case .importance: tierList
                     case .files: fileList

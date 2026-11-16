@@ -401,6 +401,29 @@ top: "@ moved at 17:53", which change it was, and a link to review that change. 
 when you dismiss it or `@` moves back. A hunk selection that no longer exists is dropped, and while
 the review has no changes the diff picker and review keys are hidden.
 
+### The front page
+
+Opening a review from the toolbar's review menu, History, the palette or ⌃1 to ⌃9 shows its front
+page in the editor area, as does "Review overview" at the top of the review list and Review
+Overview in the palette. A review opened on one file (a file of a change in History) starts at that
+file's first hunk instead. The page has, in order:
+
+- the title, and for a pull request its state, author, base branch, checks and unresolved threads;
+- one line of size and progress: commits, files, lines added and removed, important hunks reviewed
+  and low-signal hunks;
+- the description (the commit message's body or the pull request's);
+- Claude's overview once deep triage has run, marked "before latest edits" when the diff has
+  changed since, with a Deep Triage button beside Start;
+- the commits of a range. Click one to review it on its own, or "All N commits" for the whole
+  range; the page stays and its numbers follow;
+- the tiers, each with its hunk count and how many are viewed;
+- the groups, and the files with a bar of their hunks' tiers.
+
+Clicking a tier, a group or a file opens its first hunk that is not viewed yet. J goes to the first
+hunk in the list, as it does with nothing selected. Return, or the Start button, does the same on a
+fresh review and continues at the next unviewed important hunk once some are viewed. Moving to any
+file closes the page; Back does not return to it.
+
 ### Reviewing and browsing
 
 The editor shows a review's files in one of two ways. With the diff shown (review mode) you get
@@ -489,7 +512,8 @@ Each hunk is sorted into a tier by the [review rules](rules.md):
 | Tests | test files and `#[cfg(test)]` / `#[test]` regions |
 | Mechanical | formatting-only and comment-wording changes, imports, complete renames, lockfiles, generated files |
 
-The list has two modes for hunks, and a third, Threads, when the review has a pull request (see
+"Review overview" at the top of the list shows the review's [front page](#the-front-page). The
+list has two modes for hunks, and a third, Threads, when the review has a pull request (see
 [Comments, threads and submitting a review](#comments-threads-and-submitting-a-review)). Importance lists the Critical, Behavior and Plumbing tiers, then a "Low
 signal" box holding Docs, Tests and Mechanical hunks, which you can mark viewed together. Files lists
 files ordered by their most important hunk. The importance bar and the "x/y important reviewed"
@@ -529,8 +553,9 @@ Settings › Review, or run it from Triage › Classify New Hunks Now.
 Deep triage (Triage › Deep Triage with Claude, or "Triage Review with Claude" in the palette) runs
 the Review triage model (`opus` by default) in a checkout of the change's head with read-only tools.
 It re-checks every hunk, can change any tier, writes a summary for each hunk and an overview of the
-change, and proposes a reading order that the list then follows. The overview appears in the Context
-tab's change context and is marked "(before latest edits)" once the diff changes.
+change, and proposes a reading order that the list then follows. The overview appears on the
+review's front page and in the Context tab's change context, and is marked "(before latest edits)"
+once the diff changes.
 
 A sparkle on a hunk means Claude put it in a different tier than the rules did (one sparkle for
 the quick pass, several for deep triage); its tooltip gives both tiers and Claude's reason.
@@ -543,9 +568,9 @@ the Context tab's change context. See [rules.md](rules.md#attachments).
 
 ### Commit-by-commit review
 
-When a review's range has more than one commit, a commit stepper appears in the review header. Pick
-"All N commits" or one commit from its menu, or step with its arrows or the palette's Next Commit in
-Review and Previous Commit in Review. One commit is diffed against its first parent. Viewed marks
+When a review's range has more than one commit, a commit stepper appears in the review header and
+the commits are listed on the front page. Pick "All N commits" or one commit from either, or step
+with the stepper's arrows or the palette's Next Commit in Review and Previous Commit in Review. One commit is diffed against its first parent. Viewed marks
 are kept by hunk content, so a hunk you viewed in one commit stays viewed wherever the same hunk
 appears.
 
