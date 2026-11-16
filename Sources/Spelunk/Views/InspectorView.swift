@@ -124,10 +124,7 @@ struct WeakSourceTag: View {
     let source: IntelSource?
     var body: some View {
         if let s = source, s.precision < 5, s != .manual {
-            Text(s.label).font(.system(size: 9, weight: .semibold))
-                .padding(.horizontal, 5).padding(.vertical, 1)
-                .background((s == .scip ? Tint.info : Tint.caution).opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
-                .foregroundStyle(s == .scip ? Tint.info : Tint.caution)
+            Tag(s.label, tint: s.color)
                 .help(s == .textSearch ? "Found by text search; may include false matches" : s == .treeSitter ? "From syntax only; types are not resolved" : s == .scip ? "From the SCIP index, which may trail the working copy" : "")
         }
     }
@@ -219,9 +216,7 @@ struct ContextSection: View {
     var symbolHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(kindTag).font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .padding(.horizontal, 4).padding(.vertical, 1)
-                    .background(Tint.info.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.info)
+                Tag(kindTag, tint: Tint.info, mono: true)
                 Text(ctx.name).font(.title3.monospaced().weight(.semibold)).textSelection(.enabled).lineLimit(1)
                 if ctx.details == nil { ProgressView().controlSize(.mini) }
                 Spacer()
@@ -237,9 +232,8 @@ struct ContextSection: View {
             }
             .font(.caption).foregroundStyle(.secondary)
             if let sig = ctx.details?.signature {
-                Text(sig).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                    .padding(6).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                Text(sig).font(.code).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).codeBox()
             }
             if let docs = ctx.details?.docs { RustdocView(markdown: docs) }
         }
@@ -270,7 +264,7 @@ struct ContextSection: View {
             if !std.isEmpty {
                 Button { stdOpen.toggle() } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: stdOpen ? "chevron.down" : "chevron.right").font(.system(size: 8)).frame(width: 10)
+                        Image(systemName: stdOpen ? "chevron.down" : "chevron.right").font(.glyph).frame(width: 10)
                         Text(verbatim: "\(std.count) from std and core: " + Self.summarize(std)).lineLimit(1)
                     }
                     .font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
@@ -297,7 +291,7 @@ struct ContextSection: View {
             ForEach(ctx.implementations.prefix(60)) { h in
                 Button { ws.open(h.location, edge: .implementation, title: h.enclosing ?? ctx.name, source: h.source) } label: {
                     HStack {
-                        Text(h.enclosing ?? h.preview).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                        Text(h.enclosing ?? h.preview).font(.code).lineLimit(1)
                         Spacer()
                         Text(verbatim: h.location.short).font(.caption2.monospaced()).foregroundStyle(.tertiary)
                     }
@@ -319,7 +313,7 @@ struct ContextSection: View {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             RoleTag(role: role(of: h))
                             Text(verbatim: String(h.location.displayLine)).font(.caption2.monospaced()).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
-                            Text(h.preview).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                            Text(h.preview).font(.code).lineLimit(1)
                             Spacer(minLength: 4)
                             if let e = h.enclosing, !h.isDefinition { Text("in \(e.split(separator: ":").last.map(String.init) ?? e)").font(.caption2).foregroundStyle(.tertiary).lineLimit(1) }
                         }
@@ -355,7 +349,7 @@ struct ContextSection: View {
             ForEach(byFile.keys.sorted().prefix(12), id: \.self) { p in
                 Button { if let m = byFile[p]?.first { ws.open(m.location, edge: .reference, source: .textSearch) } } label: {
                     HStack {
-                        Text(p).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.head)
+                        Text(p).font(.code).lineLimit(1).truncationMode(.head)
                         Spacer()
                         Text(verbatim: String((byFile[p]?.first?.line ?? 0) + 1)).font(.caption2.monospaced()).foregroundStyle(.tertiary)
                     }
@@ -369,11 +363,7 @@ struct ContextSection: View {
 struct RoleTag: View {
     let role: String
     var body: some View {
-        Text(role).font(.system(size: 9, weight: .semibold, design: .monospaced))
-            .frame(width: 30)
-            .padding(.vertical, 1)
-            .background((role == "def" ? Tint.info : role == "write" ? Tint.caution : .secondary).opacity(0.16), in: RoundedRectangle(cornerRadius: 3))
-            .foregroundStyle(role == "def" ? Tint.info : role == "write" ? Tint.caution : .secondary)
+        Tag(role, tint: role == "def" ? Tint.info : role == "write" ? Tint.caution : .secondary, mono: true, width: 34)
     }
 }
 
@@ -388,9 +378,7 @@ struct RustdocView: View {
             }
             ForEach(sections, id: \.0) { title, body in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(title).font(.system(size: 10, weight: .semibold))
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Tint.caution.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.caution)
+                    Tag(title, tint: Tint.caution)
                     Text(LocalizedStringKey(String(body.prefix(300)))).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                 }
             }
@@ -434,21 +422,20 @@ struct CallTreeRow: View {
                     expanded.toggle()
                     if expanded { Task { await ws.expand(node, direction) } }
                 } label: {
-                    Image(systemName: expanded ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .semibold))
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right").font(.glyph)
                         .frame(width: 12, height: 16).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
                 Button { ws.followCall(node, direction: direction) } label: {
                     HStack(spacing: 6) {
-                        Text(node.name).font(.system(size: 12, weight: depth == 0 ? .medium : .regular, design: .monospaced)).lineLimit(1)
+                        Text(node.name).font(.codeName.weight(depth == 0 ? .medium : .regular)).lineLimit(1)
                             .foregroundStyle(node.isRecursive ? Tint.caution : .primary)
                         if direction == .outgoing, let s = site, s.path == ws.context?.path {
                             Text(verbatim: "at :" + String(s.displayLine)).font(.caption2.monospaced()).foregroundStyle(.tertiary)
                         }
                         if node.callSites.count > 1 { Text(verbatim: "×\(node.callSites.count)").font(.caption2).foregroundStyle(.tertiary) }
                         if inChange || ws.isInReview(node.location) {
-                            Text("in this change").font(.system(size: 9, weight: .medium)).padding(.horizontal, 4).padding(.vertical, 1)
-                                .background(Tint.positive.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.positive)
+                            Tag("in this change", tint: Tint.positive)
                         }
                         Spacer(minLength: 4)
                         let loc = direction == .incoming ? (site ?? node.location) : node.location
@@ -499,10 +486,8 @@ struct CallSitePeek: View {
                     .background(l == site.line ? Color.accentColor.opacity(0.16) : .clear)
                 }
             }
-            .font(.system(size: 10.5, design: .monospaced))
-            .padding(4)
-            .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.secondary.opacity(0.18)))
+            .font(.codeCaption)
+            .codeBox(padding: 4)
             .onTapGesture { ws.open(site, edge: .caller) }
         }
     }
@@ -572,15 +557,14 @@ struct ChangeContextSection: View {
             ForEach(cc.tests) { n in CallTreeRow(ws: ws, node: n, direction: .incoming, depth: 0) }
             if !cc.loading && cc.tests.isEmpty {
                 HStack(spacing: 6) {
-                    Text("no Rust test").font(.system(size: 9, weight: .semibold)).padding(.horizontal, 4).padding(.vertical, 1)
-                        .background(Tint.caution.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.caution)
+                    Tag("no Rust test", tint: Tint.caution)
                     Text(verbatim: "No unit test calls \(cc.enclosing.map { $0.split(separator: ":").last.map(String.init) ?? $0 } ?? "this code")")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(cc.testMentions.prefix(6)) { m in
                     Button { ws.open(m.location, edge: .reference, source: .textSearch) } label: {
                         HStack {
-                            Text(m.path).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.head)
+                            Text(m.path).font(.code).lineLimit(1).truncationMode(.head)
                             Spacer()
                             Text(verbatim: String(m.line + 1)).font(.caption2.monospaced()).foregroundStyle(.tertiary)
                         }
@@ -621,7 +605,7 @@ struct RelatedGroupSection: View {
                         Image(systemName: review.isViewed(h) ? "checkmark.circle.fill" : "circle").font(.caption2)
                             .foregroundStyle(review.isViewed(h) ? Tint.positive : .secondary)
                         Text(review.analyses[h.id]?.enclosing ?? h.path.lastPathComponent)
-                            .font(.system(size: 11, weight: h.id == current.id ? .semibold : .regular, design: .monospaced))
+                            .font(.code.weight(h.id == current.id ? .semibold : .regular))
                             .lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 4)
                         Text(verbatim: h.path.lastPathComponent).font(.caption2.monospaced()).foregroundStyle(.tertiary).lineLimit(1)
@@ -630,7 +614,7 @@ struct RelatedGroupSection: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.vertical, 1)
-                .background(h.id == current.id ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 3))
+                .background(h.id == current.id ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: Radius.tag))
             }
             if hs.count > 12 {
                 Button("Show all \(hs.count) in the review list") { review.listMode = .importance; review.expandedGroups.insert(group.id); ws.sidebarTab = .changes }.buttonStyle(.link).font(.caption)
@@ -873,8 +857,8 @@ struct TracePanel: View {
             }
             .controlSize(.small)
         }
-        .padding(8)
-        .background(Tint.claude.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .noticeBox(Tint.claude)
         .padding(.horizontal, 12).padding(.bottom, 8)
     }
 
@@ -955,16 +939,12 @@ struct ConnectorRow: View {
                 .padding(.leading, 11).padding(.trailing, 14)
             switch connector.kind {
             case .calls, .calledBy:
-                Text(connector.kind == .calls ? "calls" : "called from").font(.system(size: 9, weight: .semibold))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Tint.positive.opacity(0.16), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.positive)
+                Tag(connector.kind == .calls ? "calls" : "called from", tint: Tint.positive)
                 if let s = connector.site {
                     Button(s.short) { ws.open(s) }.buttonStyle(.plain).font(.caption2.monospaced()).foregroundStyle(.secondary)
                 }
             case .inferred:
-                Text("inferred").font(.system(size: 9, weight: .semibold))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Tint.caution.opacity(0.16), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.caution)
+                Tag("inferred", tint: Tint.caution)
                     .help("No direct call between these steps was found: a channel, trait object or async hop, or a step whose location did not match")
             }
             Spacer()
@@ -987,12 +967,12 @@ struct TraceStepRow: View {
             ZStack {
                 Circle().strokeBorder(current ? Tint.path : Color.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: step.verified ? [] : [2, 2]))
                     .background(Circle().fill(current ? Tint.path : .clear))
-                Text(verbatim: String(index + 1)).font(.system(size: 10, weight: .bold)).foregroundStyle(current ? .white : .secondary)
+                Text(verbatim: String(index + 1)).font(.caption2.weight(.bold)).foregroundStyle(current ? .white : .secondary)
             }
             .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
-                    Text(step.title).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                    Text(step.title).font(.codeName.weight(.semibold)).lineLimit(1).truncationMode(.middle)
                     if !step.verified { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(Tint.caution).help("Claude's location could not be matched to a symbol") }
                     Spacer(minLength: 0)
                 }
@@ -1017,12 +997,12 @@ struct TraceStepRow: View {
                 } else if current {
                     Button("Add a note") { ws.editingStepID = step.id }.buttonStyle(.link).font(.caption)
                 }
-                Text(verbatim: "\(step.location.path):\(step.location.displayLine)").font(.system(size: 10, design: .monospaced))
+                Text(verbatim: "\(step.location.path):\(step.location.displayLine)").font(.codeCaption)
                     .foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
             }
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
-        .background(current ? Tint.path.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+        .background(current ? Tint.path.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .onChange(of: editing, initial: true) {
             if editing { draft = step.note; focused = true }
         }
@@ -1037,8 +1017,8 @@ struct OutlinePanel: View {
                 OutlineGroup(d.syntax.outline, children: \.childrenOrNil) { item in
                     Button { ws.open(CodeLocation(path: d.path, range: item.nameRange)) } label: {
                         HStack {
-                            Text(item.kind.symbolGlyph).font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(Tint.info).frame(width: 26)
-                            Text(item.kind == .impl ? item.detail : item.name).font(.system(size: 12, design: .monospaced)).lineLimit(1)
+                            Text(item.kind.symbolGlyph).font(.tagMono).foregroundStyle(Tint.info).frame(width: 26)
+                            Text(item.kind == .impl ? item.detail : item.name).font(.callout.monospaced()).lineLimit(1)
                             if item.isTest { Text("test").font(.caption2).foregroundStyle(.teal) }
                             Spacer()
                             Text(verbatim: "\(item.lineCount) L").font(.caption2).foregroundStyle(.secondary)
@@ -1064,7 +1044,7 @@ struct BookmarksPanel: View {
                     Button { ws.openBookmark(b) } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             HStack {
-                                Text(b.title).font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                Text(b.title).font(.codeName.weight(.semibold))
                                 Spacer()
                                 if i < 10 { Text(verbatim: "⌘\(i)").font(.caption2).foregroundStyle(.secondary) }
                             }
@@ -1133,8 +1113,7 @@ struct ConversationPane: View {
                     Button { ws.jump(to: c) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 5) {
-                                Text("pending").font(.system(size: 9, weight: .semibold)).padding(.horizontal, 4).padding(.vertical, 1)
-                                    .background(Tint.info.opacity(0.2), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.info)
+                                Tag("pending", tint: Tint.info)
                                 Text("You").font(.caption.weight(.semibold))
                                 Text(verbatim: c.path.lastPathComponent + ":" + String(c.line)).font(.caption2.monospaced()).foregroundStyle(.secondary)
                             }

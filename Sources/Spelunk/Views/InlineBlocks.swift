@@ -27,7 +27,7 @@ struct Avatar: View {
     let login: String
     var color: Color = Tint.caution
     var body: some View {
-        Text(String(login.prefix(2)).uppercased()).font(.system(size: 9, weight: .bold))
+        Text(String(login.prefix(2)).uppercased()).font(.caption2.weight(.bold))
             .frame(width: 22, height: 22)
             .background(Circle().fill(color.opacity(0.85)))
             .foregroundStyle(.black.opacity(0.8))
@@ -76,10 +76,7 @@ struct InlineThread: View {
                                 Text(c.author).font(.callout.weight(.semibold))
                                 Text(verbatim: Self.ago(c.createdAt) + " · line \(thread.anchorLine ?? 0)").font(.caption).foregroundStyle(.secondary)
                                 if c.id == thread.comments.first?.id {
-                                    Text(thread.isResolved ? "resolved" : thread.isOutdated ? "outdated" : "unresolved").font(.system(size: 9, weight: .semibold))
-                                        .padding(.horizontal, 5).padding(.vertical, 1)
-                                        .background((thread.isResolved ? Color.secondary : Tint.caution).opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
-                                        .foregroundStyle(thread.isResolved ? Color.secondary : Tint.caution)
+                                    Tag(thread.isResolved ? "resolved" : thread.isOutdated ? "outdated" : "unresolved", tint: thread.isResolved ? .secondary : Tint.caution)
                                 }
                             }
                             Text(LocalizedStringKey(c.body)).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)

@@ -65,8 +65,7 @@ struct FreshnessLine: View {
                         Button("Reload") { reload() }.buttonStyle(.link).font(.caption)
                     }
                 }
-                .padding(7)
-                .background(Tint.caution.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
+                .noticeBox(Tint.caution)
             }
             if review.workingCopyRelation == "@" {
                 HStack(spacing: 4) {
@@ -144,8 +143,7 @@ struct MoveNotice: View {
             Button { ws.workingCopyMove = nil } label: { Image(systemName: "xmark") }
                 .buttonStyle(.borderless).font(.caption).help("Dismiss")
         }
-        .padding(7)
-        .background(Tint.caution.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
+        .noticeBox(Tint.caution)
     }
 }
 
@@ -229,8 +227,7 @@ struct ChangesView: View {
                         }
                         Button("Conversation") { ws.inspectorPane = .conversation; ws.showInspector = true }.buttonStyle(.link).font(.caption)
                     }
-                    .padding(6)
-                    .background(Tint.positive.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                    .noticeBox(Tint.positive, padding: 6)
                 }
                 if let e = review.githubError { Text(e).font(.caption).foregroundStyle(Tint.negative).lineLimit(2) }
             }
@@ -282,9 +279,7 @@ struct ChangesView: View {
     @ViewBuilder func prHeader(_ pr: GitHubService.PullRequestDetails) -> some View {
         HStack(spacing: 6) {
             Text(verbatim: "#" + String(pr.number)).font(.callout.monospaced().weight(.semibold)).fixedSize()
-            Text(pr.isDraft ? "Draft" : pr.state.capitalized).font(.caption2.weight(.semibold)).fixedSize()
-                .padding(.horizontal, 5).padding(.vertical, 1)
-                .background((pr.state == "OPEN" ? Tint.positive : Tint.merged).opacity(0.18), in: Capsule())
+            Tag(pr.isDraft ? "Draft" : pr.state.capitalized, tint: pr.isDraft ? .secondary : pr.state == "OPEN" ? Tint.positive : Tint.merged).fixedSize()
             ChecksSummary(checks: pr.checks).fixedSize()
             Spacer(minLength: 4)
             // Labels give way to icons as the sidebar narrows; nothing wraps.
@@ -374,7 +369,7 @@ struct ChangesView: View {
                     }
                 } header: {
                     HStack(spacing: 5) {
-                        Image(systemName: section.tier.glyph).font(.system(size: 8)).foregroundStyle(section.tier.color)
+                        Image(systemName: section.tier.glyph).font(.glyph).foregroundStyle(section.tier.color)
                         Text(section.tier.title).foregroundStyle(section.tier.color)
                         Spacer()
                         Text(verbatim: "\(hs.filter(review.isViewed).count)/\(hs.count)").foregroundStyle(.secondary)
@@ -413,7 +408,7 @@ struct ChangesView: View {
                     }
                 } header: {
                     HStack {
-                        Image(systemName: review.fileTier(f).glyph).font(.system(size: 8)).foregroundStyle(review.fileTier(f).color)
+                        Image(systemName: review.fileTier(f).glyph).font(.glyph).foregroundStyle(review.fileTier(f).color)
                         Text(f.path).lineLimit(1).truncationMode(.middle)
                         Spacer()
                         Text(verbatim: "+\(f.addedCount) −\(f.removedCount)").font(.caption2.monospaced()).foregroundStyle(.secondary)
@@ -456,12 +451,12 @@ struct GroupRow: View {
             if open { review.expandedGroups.remove(group.id) } else { review.expandedGroups.insert(group.id) }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).rotationEffect(.degrees(open ? 90 : 0))
+                Image(systemName: "chevron.right").font(.glyph).rotationEffect(.degrees(open ? 90 : 0))
                     .foregroundStyle(.secondary).frame(width: 10)
-                Image(systemName: group.glyph).font(.system(size: 11))
+                Image(systemName: group.glyph).font(.subheadline)
                     .foregroundStyle(group.kind == .claude ? Tint.claude : group.kind == .removes ? Tint.negative : group.kind == .adds ? Tint.positive : .secondary)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(group.title).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
+                    Text(group.title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.tail)
                     Text(verbatim: "\(hunks.count) hunks · \(Set(hunks.map(\.path)).count) files" + (group.rationale.map { " · " + $0 } ?? ""))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 }
@@ -482,7 +477,7 @@ struct GroupHeader: View {
     let hunks: [Hunk]
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: group.glyph).font(.system(size: 9))
+            Image(systemName: group.glyph).font(.glyph)
                 .foregroundStyle(group.kind == .claude ? Tint.claude : group.kind == .removes ? Tint.negative : group.kind == .adds ? Tint.positive : .secondary)
             Text(group.title).lineLimit(1).truncationMode(.tail).help(group.rationale ?? group.title)
             Spacer(minLength: 4)
@@ -602,10 +597,10 @@ struct ImportantHunkRow: View {
                 HStack(spacing: 4) {
                     if showTier {
                         let t = review.tier(of: hunk)
-                        Image(systemName: t.glyph).font(.system(size: 7)).foregroundStyle(t.color).help(t.title)
+                        Image(systemName: t.glyph).font(.glyph).foregroundStyle(t.color).help(t.title)
                     }
                     Text(review.analyses[hunk.id]?.enclosing ?? hunk.path.lastPathComponent)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                        .font(.codeName).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 2)
                     badges
                     Text(verbatim: sizeText).font(.caption2.monospaced()).foregroundStyle(.secondary)

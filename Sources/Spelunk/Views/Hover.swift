@@ -55,15 +55,13 @@ struct HoverCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(info.details.kindLabel.lowercased()).font(.system(size: 9, weight: .semibold))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
-                Text(info.name).font(.system(size: 12, weight: .semibold, design: .monospaced)).lineLimit(1)
+                Tag(info.details.kindLabel.lowercased(), tint: Tint.info)
+                Text(info.name).font(.codeName.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 8)
                 WeakSourceTag(source: info.details.source)
             }
             if let sig = info.details.signature?.trimmingCharacters(in: .whitespacesAndNewlines), !sig.isEmpty {
-                Text(sig).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                Text(sig).font(.code).textSelection(.enabled)
                     .lineLimit(8)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 8).padding(.vertical, 6)

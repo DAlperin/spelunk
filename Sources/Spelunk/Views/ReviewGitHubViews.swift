@@ -11,9 +11,7 @@ struct PullRequestHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(pr.isDraft ? "Draft" : pr.state.capitalized).font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background((pr.state == "OPEN" ? Tint.positive : Tint.merged).opacity(0.18), in: Capsule())
+                Tag(pr.isDraft ? "Draft" : pr.state.capitalized, tint: pr.isDraft ? .secondary : pr.state == "OPEN" ? Tint.positive : Tint.merged)
                 Text(verbatim: "\(pr.author) · \(pr.headRef) → \(pr.baseRef)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 Button { if let u = URL(string: pr.url) { NSWorkspace.shared.open(u) } } label: { Image(systemName: "safari") }

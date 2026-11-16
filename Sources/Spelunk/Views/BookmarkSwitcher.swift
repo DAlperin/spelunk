@@ -138,17 +138,15 @@ struct BookmarkSwitcher: View {
     private func row(_ b: BookmarkRef, selected: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(b.name).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                Text(b.name).font(.body.weight(.medium)).lineLimit(1).truncationMode(.middle)
                 if let r = b.remote {
-                    Text(r).font(.system(size: 10, weight: .medium))
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Tint.info.opacity(0.15), in: Capsule()).foregroundStyle(Tint.info)
+                    Tag(r, tint: Tint.info)
                 }
                 if b.label == scm.position?.base {
                     Image(systemName: "checkmark").font(.caption).foregroundStyle(Tint.positive).help("@ is on this bookmark")
                 }
                 Spacer(minLength: 4)
-                Text(b.changeId).font(.system(size: 10, design: .monospaced)).foregroundStyle(Tint.changeID)
+                Text(b.changeId).font(.codeCaption).foregroundStyle(Tint.changeID)
                 Text(b.ago.replacingOccurrences(of: " ago", with: "")).font(.caption2).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
             }
             Text(b.description.isEmpty ? "(no description)" : b.description)

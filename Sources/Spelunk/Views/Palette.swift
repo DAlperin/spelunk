@@ -35,7 +35,7 @@ struct PaletteView: View {
                 TextField(mode == .files ? "Go to file   (@ symbol in file, # workspace symbol, :line)" : "Run a command",
                           text: $ws.paletteQuery)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 16))
+                    .font(.title3)
                     .focused($focused)
                     .onSubmit(run)
                     .onKeyPress(.downArrow) { move(1); return .handled }

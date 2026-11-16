@@ -64,7 +64,7 @@ struct GuideCard: View {
         Text(s.title).font(.title3.weight(.semibold))
         Text(s.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         if !s.keys.isEmpty {
-            HStack(spacing: 6) { ForEach(s.keys, id: \.self) { KeyCapLarge($0) } }
+            HStack(spacing: 6) { ForEach(s.keys, id: \.self) { KeyCap($0, regular: true) } }
         }
         HStack(spacing: 10) {
             Button(showList ? "Hide Steps" : "All Steps") { withAnimation(.easeOut(duration: 0.15)) { showList.toggle() } }
@@ -113,17 +113,5 @@ struct GuideCard: View {
             }
         }
         .font(.callout)
-    }
-}
-
-/// A keyboard-key glyph sized for body text.
-private struct KeyCapLarge: View {
-    let key: String
-    init(_ key: String) { self.key = key }
-    var body: some View {
-        Text(key).font(.system(size: 12, weight: .medium, design: .rounded))
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Color.secondary.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.secondary.opacity(0.25)))
     }
 }

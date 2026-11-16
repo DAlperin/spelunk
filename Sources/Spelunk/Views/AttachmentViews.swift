@@ -92,7 +92,7 @@ struct AttachmentCard: View {
         if let m = r.markdown, !m.isEmpty { CitedText(text: m) { ws.openCitation($0) } }
         if let o = r.output, !o.isEmpty {
             ScrollView {
-                Text(o).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                Text(o).font(.code).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 220)
@@ -115,7 +115,7 @@ struct AttachmentFileView: View {
         } else if ["md", "txt", "csv", "log", "json"].contains(ext), let text = try? String(contentsOf: url, encoding: .utf8) {
             if ext == "md" { CitedText(text: String(text.prefix(20_000))) { _ in } }
             else {
-                ScrollView { Text(String(text.prefix(20_000))).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
+                ScrollView { Text(String(text.prefix(20_000))).font(.code).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
                     .frame(maxHeight: 220)
             }
         } else {
@@ -181,7 +181,7 @@ struct PayloadView: View {
                 .buttonStyle(.link).font(.caption)
             }
             ScrollView(.horizontal) {
-                Text(e.code).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).padding(6)
+                Text(e.code).font(.code).textSelection(.enabled).padding(6)
             }
             .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
         }

@@ -32,7 +32,7 @@ struct RuleWriterSheet: View {
                 Spacer()
             }
             TextEditor(text: $draft)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.callout.monospaced())
                 .frame(minHeight: 200)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
             let p = parsed

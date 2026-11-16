@@ -439,7 +439,7 @@ struct BreadcrumbBar: View {
             }
             if let v = ws.versionInfo { VersionChip(info: v) }
         }
-        .font(.system(size: 12))
+        .font(.callout)
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(height: 28)
@@ -453,11 +453,11 @@ struct VersionChip: View {
 
     var body: some View {
         let label = HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 10))
+            Image(systemName: icon).font(.caption)
             Text(verbatim: info.title)
             if let n = info.notReviewed { Text(verbatim: "· " + n).foregroundStyle(Tint.caution) }
         }
-        .font(.system(size: 11, weight: .medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(tint)
         .padding(.horizontal, 7).padding(.vertical, 2)
         .background(tint.opacity(0.12), in: Capsule())
@@ -519,7 +519,7 @@ struct FoldMenu: View {
                 }
             } label: {
                 Text(verbatim: folded > 0 ? "\(folded) of \(headers.count) folded" : "\(headers.count) foldable")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .menuStyle(.borderlessButton)
@@ -551,9 +551,7 @@ struct StatusBar: View {
                 }
             }
             if vim {
-                Text(ws.vimStatus ?? "NORMAL").font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background((ws.vimStatus ?? "").hasPrefix("VISUAL") ? Tint.caution.opacity(0.25) : Color.accentColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
+                Tag(ws.vimStatus ?? "NORMAL", tint: (ws.vimStatus ?? "").hasPrefix("VISUAL") ? Tint.caution : Tint.info, mono: true)
                     .fixedSize()
                     .help("Vim navigation: ]h [h hunks, ]u next unviewed, space v viewed, space c comment, ]t [t threads, gd definition, K hover, Ctrl-o back")
             }
@@ -587,7 +585,7 @@ struct StatusBar: View {
                 .layoutPriority(-2)
             }
         }
-        .font(.system(size: 11))
+        .font(.subheadline)
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(height: 24)
@@ -793,7 +791,7 @@ struct HunkStrip: View {
         let tier = review.tier(of: hunk)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Image(systemName: tier.glyph).font(.system(size: 9)).foregroundStyle(tier.color)
+                Image(systemName: tier.glyph).font(.glyph).foregroundStyle(tier.color)
                     .onTapGesture { ws.showHunkContext() }
                 Text(tier.title).font(.callout.weight(.semibold)).foregroundStyle(tier.color).fixedSize()
                 Text(review.analyses[hunk.id]?.enclosing ?? hunk.path.lastPathComponent)
@@ -843,18 +841,6 @@ struct HunkStrip: View {
     }
 }
 
-/// A small keyboard-key glyph.
-struct KeyCap: View {
-    let key: String
-    init(_ key: String) { self.key = key }
-    var body: some View {
-        Text(key).font(.system(size: 10, weight: .medium, design: .rounded))
-            .padding(.horizontal, 4).padding(.vertical, 1)
-            .background(Color.secondary.opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
-            .foregroundStyle(.secondary)
-    }
-}
-
 extension HunkStrip {
     var ruleHelp: String {
         let a = review.analyses[hunk.id]
@@ -879,7 +865,7 @@ struct UnifiedHunkView: View {
                     .background(l.kind == .added ? Color(Theme.added) : l.kind == .removed ? Color(Theme.removed) : .clear)
                 }
             }
-            .font(.system(size: 11, design: .monospaced))
+            .font(.code)
         }
     }
 }

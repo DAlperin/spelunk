@@ -107,7 +107,7 @@ struct ChangeGraphView: View {
                 Text("Working copy").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 if let wc = scm.workingCopy {
                     Text(wc.changeId).font(.caption.monospaced()).foregroundStyle(Tint.changeID)
-                    if wc.hasConflict { Text("conflict").font(.caption2).foregroundStyle(Tint.negative) }
+                    if wc.hasConflict { Tag("conflict", tint: Tint.negative) }
                 }
                 Spacer()
                 Text(verbatim: "\(scm.workingCopyFiles.count) files").font(.caption).foregroundStyle(.secondary)
@@ -213,20 +213,18 @@ struct ChangeRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(kind == .jj ? change.changeId : change.commitId)
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(.code.weight(.semibold))
                         .foregroundStyle(change.isImmutable ? Color.secondary : Tint.changeID)
                     ForEach(change.bookmarks.prefix(3), id: \.self) { b in
-                        Text(b).font(.system(size: 9, weight: .medium)).lineLimit(1)
-                            .padding(.horizontal, 4).padding(.vertical, 1)
-                            .background(Tint.info.opacity(0.15), in: Capsule()).foregroundStyle(Tint.info)
+                        Tag(b, tint: Tint.info)
                     }
-                    if change.hasConflict { Text("conflict").font(.system(size: 9, weight: .bold)).foregroundStyle(Tint.negative) }
-                    if change.isEmpty { Text("empty").font(.system(size: 9)).foregroundStyle(.secondary) }
+                    if change.hasConflict { Tag("conflict", tint: Tint.negative) }
+                    if change.isEmpty { Text("empty").font(.caption).foregroundStyle(.secondary) }
                     Spacer(minLength: 0)
-                    Text(change.ago.replacingOccurrences(of: " ago", with: "")).font(.system(size: 9)).foregroundStyle(.tertiary).lineLimit(1)
+                    Text(change.ago.replacingOccurrences(of: " ago", with: "")).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
                 }
                 Text(change.description.isEmpty ? "(no description)" : change.description)
-                    .font(.system(size: 12)).italic(change.description.isEmpty)
+                    .font(.callout).italic(change.description.isEmpty)
                     .foregroundStyle(change.description.isEmpty ? .secondary : .primary)
                     .lineLimit(1)
             }
@@ -242,7 +240,7 @@ struct FileStatusRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text(file.status).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(color).frame(width: 12)
+                Text(file.status).font(.tagMono).foregroundStyle(color).frame(width: 12)
                 Text(file.path.lastPathComponent).font(.caption)
                 Text(file.path.deletingLastPathComponent).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                 Spacer(minLength: 0)
@@ -335,7 +333,7 @@ struct PRRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Text(verbatim: "#\(pr.number)").font(.caption.monospaced()).foregroundStyle(.secondary)
-                if pr.isDraft { Text("draft").font(.system(size: 9)).foregroundStyle(.secondary) }
+                if pr.isDraft { Text("draft").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 switch checks {
                 case "SUCCESS": Image(systemName: "checkmark.circle.fill").font(.caption2).foregroundStyle(Tint.positive).help("Checks passed")

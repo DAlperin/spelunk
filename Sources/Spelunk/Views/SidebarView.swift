@@ -261,7 +261,7 @@ struct StepBadges: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(steps.prefix(6), id: \.self) { n in
-                Text(verbatim: String(n)).font(.system(size: 8.5, weight: .bold))
+                Text(verbatim: String(n)).font(.glyph)
                     .frame(width: 14, height: 14)
                     .background(Circle().fill(n == current ? Tint.path : .clear))
                     .overlay(Circle().strokeBorder(Tint.path, lineWidth: 1))
@@ -282,7 +282,7 @@ struct SearchView: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 HStack(spacing: 4) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).font(.system(size: 11))
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).font(.subheadline)
                     TextField(search.definitionsOnly ? "Find definitions" : "Search the working copy", text: $search.query)
                         .textFieldStyle(.plain)
                         .focused($queryFocused)
@@ -303,9 +303,9 @@ struct SearchView: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(queryFocused ? Color.accentColor.opacity(0.7) : Color.secondary.opacity(0.25)))
                 .background(FocusRequest(request: search.focusRequest))
                 HStack(spacing: 4) {
-                    Image(systemName: "doc.text.magnifyingglass").foregroundStyle(.secondary).font(.system(size: 10))
+                    Image(systemName: "doc.text.magnifyingglass").foregroundStyle(.secondary).font(.caption)
                     TextField("Files: *.rs, src/sys/, !tests/", text: $search.files)
-                        .textFieldStyle(.plain).font(.system(size: 11))
+                        .textFieldStyle(.plain).font(.subheadline)
                         .help("Comma- or space-separated globs. A folder ends in /, and ! excludes. Empty searches every file not ignored by .gitignore.")
                     Toggle("Definitions", isOn: $search.definitionsOnly)
                         .toggleStyle(.button).controlSize(.mini)
@@ -397,7 +397,7 @@ private struct OptionToggle: View {
     var body: some View {
         Button { isOn.toggle() } label: {
             Text(label).underline(underline)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.code.weight(.semibold))
                 .frame(width: 22, height: 18)
                 .foregroundStyle(isOn ? Color.white : Color.secondary)
                 .background(RoundedRectangle(cornerRadius: 4).fill(isOn ? Color.accentColor : Color.clear))
@@ -415,16 +415,14 @@ private struct FileHeader: View {
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 5) {
-                Image(systemName: collapsed ? "chevron.right" : "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary).frame(width: 10)
+                Image(systemName: collapsed ? "chevron.right" : "chevron.down").font(.glyph).foregroundStyle(.secondary).frame(width: 10)
                 Text(group.path.lastPathComponent).fontWeight(.semibold).lineLimit(1)
                 let dir = (group.path as NSString).deletingLastPathComponent
                 if !dir.isEmpty { Text(dir).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head) }
                 Spacer(minLength: 4)
-                Text(verbatim: "\(group.matches.count)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                Text(verbatim: "\(group.matches.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            .font(.system(size: 12))
+            .font(.callout)
             .padding(.horizontal, 8).padding(.vertical, 4)
             .contentShape(Rectangle())
         }
@@ -442,9 +440,9 @@ private struct MatchRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(verbatim: "\(match.line + 1)").font(.system(size: 10).monospacedDigit()).foregroundStyle(.tertiary)
+            Text(verbatim: "\(match.line + 1)").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
                 .frame(width: 34, alignment: .trailing)
-            Text(snippet).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+            Text(snippet).font(.code).lineLimit(1)
         }
         .padding(.vertical, 2).padding(.trailing, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
