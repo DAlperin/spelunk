@@ -8,6 +8,7 @@ These work in any repository window.
 |---|---|---|
 | ⌘N | New Window (shows the welcome screen) | File |
 | ⌘O | Open Repository… | File |
+| ⌃⌘B | Switch Bookmark… (jj repositories) | File |
 | ⌘, | Settings | Spelunk |
 | ⌘[ | Back | Navigate |
 | ⌘] | Forward | Navigate |
@@ -145,7 +146,8 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Restart *server* | | always (the language server for the open file) |
 | Show Tests in File Tree / Hide Tests in File Tree | | always |
 | Show Source Files Only / Show All Files in Tree | | always |
-| jj: New Change, jj: Describe Working Copy…, jj: Git Fetch, jj: Undo Last Operation | | jj repository |
+| jj: New Change, jj: Describe Working Copy…, jj: Git Fetch, jj: Fetch All Remotes, jj: Undo Last Operation | | jj repository |
+| jj: Switch Bookmark… | ⌃⌘B | jj repository |
 | Open Repository… | ⌘O | always |
 | Open Recent: *name* | | up to six recent repositories |
 | Edit My Review Rules, Edit Repository Review Rules, View Default Review Rules | | always |

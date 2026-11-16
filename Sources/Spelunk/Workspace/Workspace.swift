@@ -186,6 +186,7 @@ final class Workspace {
     }
     var paletteQuery = ""
     var scmSection: SCMSection = .changes
+    var showBookmarkSwitcher = false
     var showSubmitReview = false
     var commentDraft: PendingComment?
     var recentFiles: [String] = []
@@ -335,6 +336,7 @@ final class Workspace {
         if vcs.kind == .none {
             childRepos = VCS.childRepositories(root)
         }
+        Task { await scm.refreshPosition(kind: vcs.kind) }
         allFiles = await VCS.listFiles(root, vcs: vcs.kind)
         allFileSet = Set(allFiles)
         Log.debug("files \(allFiles.count)")
@@ -411,6 +413,7 @@ final class Workspace {
         if historyMoved {
             await checkFreshness(pinnedReviews)
             vcs = await VCS.detect(root)
+            await scm.refreshPosition(kind: vcs.kind)
         }
         lastHistoryMark = historyMark()
         // After the review's diff, which snapshots a jj working copy, so the list includes new files.

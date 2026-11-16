@@ -51,6 +51,20 @@ final class SCMService {
     var lastOutput: String?
     var focusDescription = false
     var descriptionDraft = ""
+    /// Every local bookmark and every remote one apart from jj's `git` remote, newest first.
+    var bookmarkRefs: [BookmarkRef] = []
+    var position: Position?
+    /// The bookmark last switched to, and the commit it pointed at then.
+    @ObservationIgnored var followed: (name: String, remote: String?, commit: String)? {
+        get {
+            guard let f = UserDefaults.standard.stringArray(forKey: followKey), f.count == 3 else { return nil }
+            return (f[0], f[1].isEmpty ? nil : f[1], f[2])
+        }
+        set {
+            if let n = newValue { UserDefaults.standard.set([n.name, n.remote ?? "", n.commit], forKey: followKey) } else { UserDefaults.standard.removeObject(forKey: followKey) }
+        }
+    }
+    private var followKey: String { "scm.follows." + root.path }
 
     init(root: URL) { self.root = root }
 

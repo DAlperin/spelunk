@@ -28,6 +28,12 @@ struct SpelunkApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Window") { model.newWindow() }.keyboardShortcut("n")
                 Button("Open Repository…") { model.openPanel() }.keyboardShortcut("o")
+                Divider()
+                Button("Switch Bookmark…") { model.workspace?.showBookmarkSwitcher = true }
+                    .keyboardShortcut("b", modifiers: [.command, .control])
+                    .disabled(model.workspace?.vcs.kind != .jj)
+                Button("Fetch All Remotes") { if let ws = model.workspace { Task { await ws.scm.fetchAllRemotes() } } }
+                    .disabled(model.workspace?.vcs.kind != .jj)
             }
             CommandGroup(after: .toolbar) {
                 Button(model.workspace?.showsMarkdownPreview == true ? "Show Markdown Source" : "Show Markdown Preview") {

@@ -97,6 +97,24 @@ History has two sections:
   mine, or all open, with a search field that takes GitHub search syntax or `#number`. Each row's
   context menu has Review in Spelunk, Open on GitHub and Copy URL.
 
+### Switching bookmarks
+
+In a jj repository the toolbar button next to the repository name shows the bookmark `@` is on and,
+when there is one, how many commits that bookmark's newest copy has that `@` lacks:
+`master-next@upstream · 164 behind`. For a local bookmark, the count is against its copy on a remote
+(`upstream` before `origin`). The bookmark is the one you last switched to, as long as the commit it
+pointed at then is still under `@`; otherwise it is the nearest bookmarked ancestor of `@`.
+
+Click it, or press ⌃⌘B, for a list of every local and remote bookmark, newest first. Type to filter,
+and press Return or click a row to start a new change on that bookmark (`jj new`). A remote bookmark
+is fetched from its remote first, so switching to `master-next@upstream` lands on its current
+commit; if the fetch fails, Spelunk switches to the copy fetched last and says so. Fetch runs
+`jj git fetch --all-remotes`, which also reaches remotes a plain `jj git fetch` skips when
+`git.fetch` is unset and `origin` exists.
+
+When `@` is behind, the list offers New Change on the newest copy, and, if `@` has changes of its
+own, Rebase onto It (`jj rebase -b @ -d <bookmark>`), which moves them there.
+
 ### Going to a file
 
 ⌘K opens the file palette: type fragments of a path separated by spaces. `path:42` opens a line,

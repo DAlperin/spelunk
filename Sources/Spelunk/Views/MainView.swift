@@ -194,6 +194,7 @@ struct MainToolbar: ToolbarContent {
                 Label(ws.name, systemImage: "shippingbox").labelStyle(.titleAndIcon)
             }
             .help("Repository")
+            if ws.vcs.kind == .jj { BookmarkChip(ws: ws) }
 
             ReviewTargetMenu(ws: ws, showPicker: $showReviewPicker)
                 .popover(isPresented: $showReviewPicker) { ReviewPicker(ws: ws, dismiss: { showReviewPicker = false }) }

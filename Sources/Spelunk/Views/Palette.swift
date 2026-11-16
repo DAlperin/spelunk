@@ -385,7 +385,9 @@ enum PaletteCommands {
         if ws.vcs.kind == .jj {
             add("jj: New Change", "jj new", icon: "plus.square") { Task { await ws.scm.run(["new"]) } }
             add("jj: Describe Working Copy…", icon: "text.cursor") { ws.sidebarTab = .scm; ws.scmSection = .changes; ws.scm.focusDescription = true }
+            add("jj: Switch Bookmark…", ws.scm.position.map { "on \($0.base)" }, "⌃⌘B", icon: "arrow.triangle.branch") { ws.showBookmarkSwitcher = true }
             add("jj: Git Fetch", "jj git fetch", icon: "arrow.down.circle") { Task { await ws.scm.run(["git", "fetch"]) } }
+            add("jj: Fetch All Remotes", "jj git fetch --all-remotes", icon: "arrow.down.circle") { Task { await ws.scm.fetchAllRemotes() } }
             add("jj: Undo Last Operation", "jj undo", icon: "arrow.uturn.backward") { Task { await ws.scm.run(["undo"]) } }
         }
 

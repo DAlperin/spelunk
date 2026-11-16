@@ -59,6 +59,10 @@ final class DebugBridge {
             if p.count == 2, allowed(p[1]), let w = NSApp.windows.first(where: { $0.isVisible && $0.title.localizedCaseInsensitiveContains(p[0]) }) {
                 capture(w, to: p[1])
             }
+        case "snapshotpopover":
+            if allowed(arg), let w = NSApp.windows.first(where: { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }) {
+                capture(w, to: arg)
+            }
         case "open":
             let p = arg.split(separator: ":")
             let line = p.count > 1 ? (Int(p[1]) ?? 1) - 1 : 0
@@ -82,6 +86,10 @@ final class DebugBridge {
             mainWindow?.contentView?.firstSubview(ofType: WKWebView.self)?
                 .evaluateJavaScript("document.querySelector(\"a[href='\(href)']\")?.click()")
         case "togglediff": ws.toggleDiff()
+        case "bookmarks": ws.showBookmarkSwitcher = arg != "close"
+        case "switchbm": if let b = ws.scm.bookmarkRefs.first(where: { $0.label == arg }) { Task { await ws.scm.switchTo(b) } }
+        case "rebasebm": if let b = ws.scm.bookmarkRefs.first(where: { $0.label == arg }) { Task { await ws.scm.rebaseOnto(b) } }
+        case "fetchall": Task { await ws.scm.fetchAllRemotes() }
         case "diff": if let m = DiffMode(rawValue: arg.capitalized) { ws.setDiffMode(m) }
         case "click": ws.didClick(at: pos(arg))
         case "def": ws.goToDefinition(at: pos(arg))
@@ -379,6 +387,7 @@ final class DebugBridge {
             if let cs = r.classifyState { s += "  classify: \(cs)\n" }
         }
         s += "nav: reason=\(ws.navReason) step=\(ws.traces.currentStep.map(String.init) ?? "-") pane=\(ws.inspectorPane.rawValue) hunkContext=\(ws.showsHunkContext) hunk=\(ws.selectedHunkID.map { String($0.suffix(14)) } ?? "-") doc=\(ws.document?.path.lastPathComponent ?? "-")[\(ws.document?.revisionLabel ?? "wc")] line=\(ws.cursor.map { String($0.line + 1) } ?? "-") removed=\(ws.removedLineAtCaret.map(String.init) ?? "-") draft=\(ws.commentDraft.map { "\($0.side):\($0.startLine.map { "\($0)-" } ?? "")\($0.line)" } ?? "-") vim=\(ws.vimStatus ?? "-") review=\(ws.review?.shortLabel ?? "-") reviewing=\(ws.reviewing) bars=\(ws.document.map { ws.changeBars(for: $0).count } ?? 0) phantoms=\(ws.document.map { ws.phantomLines(for: $0).count } ?? 0)\n"
+        if let p = ws.scm.position { s += "position: base=\(p.base) ahead=\(p.ahead) latest=\(p.latest?.label ?? "-") behind=\(p.behind) busy=\(ws.scm.busy ?? "-") error=\(ws.scm.lastError ?? "-") switcher=\(ws.showBookmarkSwitcher) refs=\(ws.scm.bookmarkRefs.count)\n" }
         if let h = ws.review?.headIntel { s += "headintel: \(h.server.status.label) root=\(h.root.lastPathComponent)\n" }
         if let c = ws.context { s += "context: \(c.name) version=\(c.version.map { "\($0)" } ?? "wc") def=\(c.details?.definition.map { "\($0.path):\($0.line + 1)" } ?? "-") kind=\(c.details?.kindLabel ?? "-") source=\(c.details?.source.label ?? "-") callers=\(c.callers.count) refs=\(c.references.count) ra=\(ws.ra.status.label)\n" }
         if let cc = ws.changeContext { s += "changecontext: enclosing=\(cc.enclosing ?? "-") callers=\(cc.callers.map(\.name).prefix(4).joined(separator: ",")) loading=\(cc.loading)\n" }
