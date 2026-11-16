@@ -98,8 +98,7 @@ struct InspectorContent: View {
                     } else if let c = ws.context {
                         ContextSection(ws: ws, ctx: c)
                     } else {
-                        Text("Click a symbol to see its definition, callers and references. ⌘-click jumps to the definition.")
-                            .font(.callout).foregroundStyle(.secondary).padding(12)
+                        PaneHint("Click a symbol to see its definition, callers and references. ⌘-click jumps to the definition.")
                     }
                 }
                 .listRowInsets(EdgeInsets())
@@ -110,7 +109,7 @@ struct InspectorContent: View {
             .scrollContentBackground(.hidden)
         case .conversation:
             if let r = ws.review, let pr = r.pullRequest { ConversationPane(ws: ws, review: r, pr: pr) }
-            else { Text("Open a GitHub pull request to see its conversation.").font(.callout).foregroundStyle(.secondary).padding(12) }
+            else { PaneHint("Open a GitHub pull request to see its conversation.") }
         case .claude: ClaudePane(ws: ws)
         case .paths: TracePanel(ws: ws, traces: ws.traces)
         case .outline: OutlinePanel(ws: ws)
@@ -729,8 +728,7 @@ struct TracePanel: View {
             if let t = traces.active {
                 if t.origin == .claude, let q = t.question { generatedBox(t, q) }
                 if t.steps.isEmpty {
-                    Text("No steps yet. Put the cursor where the path starts and press Add step (⇧⌘T). Follow calls with ⌘-click and add each place that matters.")
-                        .font(.caption).foregroundStyle(.secondary).padding(12)
+                    PaneHint("No steps yet. Put the cursor where the path starts and press Add step (⇧⌘T). Follow calls with ⌘-click and add each place that matters.")
                     Spacer()
                 } else {
                     stepList(t)
@@ -757,13 +755,16 @@ struct TracePanel: View {
                     .scrollContentBackground(.hidden)
                     .frame(maxHeight: .infinity)
                 }
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("A code path is an ordered list of places with a note on each: how a request flows, how a value is built, where a bug travels.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Button("New Code Path from Cursor") { ws.newCodePath(fromCursor: true) }.disabled(ws.document == nil)
-                    Button("Generate with Claude…") { ws.showGenerateTrace = true }
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button("New Code Path from Cursor") { ws.newCodePath(fromCursor: true) }.disabled(ws.document == nil)
+                        Button("Generate with Claude…") { ws.showGenerateTrace = true }
+                    }
+                    .controlSize(.small)
                 }
-                .buttonStyle(.link).padding(12)
+                .padding(12)
                 if traces.traces.isEmpty { Spacer() }
             }
         }
@@ -1019,14 +1020,21 @@ struct OutlinePanel: View {
                         HStack {
                             Text(item.kind.symbolGlyph).font(.tagMono).foregroundStyle(Tint.info).frame(width: 26)
                             Text(item.kind == .impl ? item.detail : item.name).font(.callout.monospaced()).lineLimit(1)
-                            if item.isTest { Text("test").font(.caption2).foregroundStyle(.teal) }
+                            if item.isTest { Tag("test", tint: ChangeTier.tests.color) }
                             Spacer()
-                            Text(verbatim: "\(item.lineCount) L").font(.caption2).foregroundStyle(.secondary)
+                            Text(verbatim: "\(item.lineCount) L").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
                         }
+                        .contentShape(Rectangle())
                     }.buttonStyle(.plain)
+                    .listRowSeparator(.hidden)
                 }
-            }.listStyle(.plain)
-        } else { Spacer() }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+        } else {
+            PaneHint("Open a file to see its outline.")
+            Spacer()
+        }
     }
 }
 
@@ -1036,7 +1044,7 @@ struct BookmarksPanel: View {
     @Bindable var ws: Workspace
     var body: some View {
         if ws.bookmarks.items.isEmpty {
-            Text("No bookmarks. ⇧⌘B or double-click the gutter.").font(.caption).foregroundStyle(.secondary).padding()
+            PaneHint("No bookmarks. Press ⇧⌘B or double-click the gutter to add one.")
             Spacer()
         } else {
             List {
@@ -1044,19 +1052,23 @@ struct BookmarksPanel: View {
                     Button { ws.openBookmark(b) } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             HStack {
-                                Text(b.title).font(.codeName.weight(.semibold))
+                                Text(b.title).font(.codeName)
                                 Spacer()
-                                if i < 10 { Text(verbatim: "⌘\(i)").font(.caption2).foregroundStyle(.secondary) }
+                                if i < 10 { KeyCap("⌘\(i)") }
                             }
-                            Text(verbatim: "\(b.location.path):\(b.location.displayLine)").font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
-                            if !b.context.isEmpty { Text(b.context).font(.caption2).foregroundStyle(.tertiary) }
+                            Text(verbatim: "\(b.location.path):\(b.location.displayLine)").font(.codeCaption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                            if !b.context.isEmpty { Text(b.context).font(.caption).foregroundStyle(.tertiary) }
                         }
+                        .contentShape(Rectangle())
                     }
+                    .listRowSeparator(.hidden)
                     .buttonStyle(.plain)
                     .contextMenu { Button("Remove", role: .destructive) { ws.bookmarks.remove(b.id) } }
                     .keyboardShortcut(i < 10 ? KeyboardShortcut(KeyEquivalent(Character("\(i)")), modifiers: .command) : nil)
                 }
-            }.listStyle(.plain)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
     }
 }
@@ -1064,24 +1076,37 @@ struct BookmarksPanel: View {
 struct ProblemsPanel: View {
     @Bindable var ws: Workspace
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
                 Button("Run cargo clippy") { ws.clippy.run() }
                 if case .running = ws.clippy.state { Button("Cancel") { ws.clippy.cancel() } }
-            }.padding(.horizontal, 10).controlSize(.small)
-            List(ws.clippy.diagnostics) { d in
-                Button { ws.open(d.location) } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack {
-                            Image(systemName: d.level == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
-                                .foregroundStyle(d.level == .error ? Tint.negative : Tint.caution)
-                            Text(d.message).font(.caption).lineLimit(2)
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            if ws.clippy.diagnostics.isEmpty {
+                if case .done = ws.clippy.state { PaneHint("cargo clippy found no problems.") }
+                else { PaneHint("Diagnostics from cargo clippy appear here and in the gutter.") }
+                Spacer(minLength: 0)
+            } else {
+                List(ws.clippy.diagnostics) { d in
+                    Button { ws.open(d.location) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Image(systemName: d.level == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                                    .font(.caption).foregroundStyle(d.level == .error ? Tint.negative : Tint.caution)
+                                Text(d.message).font(.callout).lineLimit(2)
+                            }
+                            Text(verbatim: "\(d.location.path):\(d.location.displayLine)\(d.code.map { " · \($0)" } ?? "")")
+                                .font(.codeCaption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                         }
-                        Text(verbatim: "\(d.location.path):\(d.location.displayLine)\(d.code.map { " · \($0)" } ?? "")")
-                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        .contentShape(Rectangle())
                     }
-                }.buttonStyle(.plain)
-            }.listStyle(.plain)
+                    .buttonStyle(.plain)
+                    .listRowSeparator(.hidden)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
         }
     }
 }

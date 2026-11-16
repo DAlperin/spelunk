@@ -13,15 +13,14 @@ struct ClaudePane: View {
             composer
             Divider()
             if ws.jobs.isEmpty {
-                Text("Claude reads the repository with read-only tools. Ask answers in prose with clickable `file:line` citations; Trace turns the question into a code path. Start as many as you like.")
-                    .font(.callout).foregroundStyle(.secondary).padding(12)
+                PaneHint("Claude reads the repository with read-only tools. Ask answers in prose with clickable `file:line` citations; Trace turns the question into a code path. Start as many as you like.")
                 Spacer()
             } else {
                 List {
                     ForEach(ws.jobs.reversed()) { j in
                         ClaudeJobCard(ws: ws, job: j)
                             .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10))
+                            .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
                     }
                 }
                 .listStyle(.plain)
@@ -45,9 +44,11 @@ struct ClaudePane: View {
                 Toggle(isOn: $anchor) { Text(verbatim: a).lineLimit(1).truncationMode(.middle) }
                     .toggleStyle(.checkbox).font(.caption).help("Tell Claude where you are looking")
             }
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Button("Ask", action: ask).keyboardShortcut(.return, modifiers: .command).disabled(question.isEmpty)
-                ModelMenu(task: .ask)
+                    .buttonStyle(.borderedProminent)
+                    .help("Ask the question (⌘↩)")
+                ModelMenu(task: .ask).padding(.trailing, 10)
                 Button("Trace") {
                     ws.generateTrace(question, includeAnchor: anchor)
                     question = ""
@@ -60,7 +61,7 @@ struct ClaudePane: View {
             }
             .controlSize(.small)
         }
-        .padding(10)
+        .padding(.horizontal, 12).padding(.vertical, 10)
     }
 
     var footer: some View {
@@ -152,8 +153,8 @@ struct ClaudeJobCard: View {
             }
         }
         .padding(10)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(job.running ? Tint.claude.opacity(0.35) : Color.clear))
+        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(job.running ? Tint.claude.opacity(0.35) : Color.secondary.opacity(0.12)))
     }
 }
 
