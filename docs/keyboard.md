@@ -68,16 +68,17 @@ Letters are case-insensitive except J.
 
 | Key | Action |
 |---|---|
-| J | Next hunk, in the order the review list shows |
+| J | Next hunk, in the order the review list shows. On a group page: the next card, then on past the last one |
 | ⇧J | Next important hunk not yet viewed, wrapping around |
-| K | Previous hunk |
-| V | Toggle viewed on the selected hunk, then go to the next unviewed important hunk |
+| K | Previous hunk. On a group page: the previous card |
+| V | Toggle viewed on the selected hunk, then go to the next unviewed important hunk. On a group page: then the page's next unviewed card |
+| G | Show the selected hunk's group, or the Low signal box for a low-signal hunk, as a page of excerpt cards; on that page, back to the hunk in its file |
 | C | Draft a review comment at the cursor (needs a pull request) |
 | N | Next pull request thread (unresolved threads first) |
 | P | Previous pull request thread |
 | R | Resolve or unresolve the current thread |
-| Esc | Return the Context tab to the selected hunk after looking at a symbol |
-| Return | On the review's front page: start at the first hunk, or continue at the next unviewed important hunk |
+| Esc | Return the Context tab to the selected hunk after looking at a symbol. On a group page: open the selected card's hunk in its file |
+| Return | On the review's front page: start at the first hunk, or continue at the next unviewed important hunk. On a group page: open the selected card's hunk in its file |
 
 ## Editors and sheets
 
@@ -119,6 +120,9 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Review Working Copy, Review Stack Since trunk() | | jj repository |
 | Review Uncommitted Git Changes, Review GitHub Pull Request… | | the repository has git |
 | Review Overview | | a review is open (shows its front page) |
+| Show Group Page | G | the selected hunk is in a group |
+| Show Low Signal Page | G on a low-signal hunk | the review has low-signal hunks |
+| Open Hunk in Its File | ↩ | a group page is showing |
 | Triage Review with Claude | | a review is open |
 | Next Hunk / Previous Hunk | ⌘J / ⇧⌘J | a review is open |
 | Mark Hunk Viewed | ⇧⌘V | a hunk is selected |

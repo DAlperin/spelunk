@@ -317,6 +317,8 @@ enum ReviewNav {
     }
 
     @MainActor private static func step(_ ws: Workspace, _ d: Int, importantOnly: Bool) {
+        // On a page of cards the step stays on the page until it runs off either end.
+        if let h = ReviewDigest.step(ws.pageHunks, from: ws.selectedHunkID, by: d) { ws.selectHunk(h); return }
         let hs = ordered(ws, importantOnly: importantOnly)
         guard !hs.isEmpty else { return }
         guard let i = hs.firstIndex(where: { $0.id == ws.selectedHunkID }) else { ws.selectHunk(hs[d > 0 ? 0 : hs.count - 1]); return }
@@ -349,16 +351,20 @@ enum ReviewKeys {
         case "k": ReviewNav.previous(ws)
         case "v":
             guard let id = ws.selectedHunkID else { return false }
+            if ws.reviewPage?.hasCards == true { ws.markViewedOnPage(); break }
             ws.review?.toggleViewed(id)
             ReviewNav.nextImportant(ws)
+        case "g": ws.toggleCards()
         case "c": ws.draftComment()
         case "n": ws.moveThread(1)
         case "p": ws.moveThread(-1)
         case "r": ws.resolveCurrentThread()
         case "\r":
-            guard ws.reviewPage == .overview else { return false }
-            ws.startReading()
+            guard let page = ws.reviewPage else { return false }
+            if page == .overview { ws.startReading() }
+            else if let h = ws.pageHunks.first(where: { $0.id == ws.selectedHunkID }) { ws.openInFile(h) }
         case "\u{1b}":
+            if ws.reviewPage?.hasCards == true, let h = ws.pageHunks.first(where: { $0.id == ws.selectedHunkID }) { ws.openInFile(h); break }
             guard ws.changeContext != nil, !ws.showsHunkContext || ws.inspectorPane != .context else { return false }
             ws.showHunkContext()
         default: return false

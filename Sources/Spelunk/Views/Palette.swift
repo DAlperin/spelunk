@@ -272,6 +272,20 @@ enum PaletteCommands {
         add("Review Overview", "the review's front page: description, commits, tiers and groups", icon: "doc.text.image", when: hasReview) {
             ws.showReviewOverview()
         }
+        if let r = ws.review {
+            let selected = r.allHunks.first { $0.id == ws.selectedHunkID }
+            if ws.reviewPage?.hasCards == true {
+                add("Open Hunk in Its File", "leave the page of cards", "↩", icon: "doc.text", when: selected != nil) { if let selected { ws.openInFile(selected) } }
+            } else if let selected, let page = r.page(holding: selected) {
+                add(page == .lowSignal ? "Show Low Signal Page" : "Show Group Page", "the hunk's group as one scroll of excerpts", "G", icon: "rectangle.grid.1x2") {
+                    ws.showCards(page, at: selected)
+                }
+            }
+            add("Show Low Signal Page", "docs, tests and mechanical hunks as one scroll of excerpts", icon: "rectangle.grid.1x2",
+                when: ws.reviewPage != .lowSignal && selected.map { !r.tier(of: $0).isLowSignal } ?? true && !r.lowSignalHunks.isEmpty) {
+                ws.showCards(.lowSignal)
+            }
+        }
         add("Triage Review with Claude", ws.review?.title, icon: "sparkles", when: hasReview) {
             if let r = ws.review { Task { await r.triageWithClaude() } }
         }

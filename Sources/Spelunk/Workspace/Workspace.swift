@@ -1017,8 +1017,11 @@ final class Workspace {
         showInspector = true
     }
 
+    /// Selects a hunk and opens it in its file. While a page of cards that includes the hunk is
+    /// shown, the page stays and the file opens behind it.
     func selectHunk(_ h: Hunk) {
         selectedHunkID = h.id
+        if let p = reviewPage, review?.hunks(on: p).contains(where: { $0.id == h.id }) != true { reviewPage = nil }
         let gen = beginNavigation(.hunk)
         if let r = review, let g = r.listedGroup(of: h) { r.expandedGroups.insert(g.id) }
         if let r = review, r.tier(of: h).isLowSignal { r.showLowSignal = true }
@@ -1174,29 +1177,7 @@ final class Workspace {
         var out: [Int: [PhantomLine]] = [:]
         func phantom(_ l: DiffLine) -> PhantomLine {
             let otherLine = (isOld ? l.newLine : l.oldLine) ?? 0
-            var tokens: [Token] = []
-            if let other, otherLine < other.lines.lineCount {
-                let range = other.lines.lineRange(otherLine)
-                let all = other.syntax.tokens
-                // Tokens are sorted by start: find the first starting at or after the line, then step
-                // back over earlier tokens that may span into it (multi-line strings and comments).
-                var lo = 0, hi = all.count
-                while lo < hi {
-                    let mid = (lo + hi) / 2
-                    if all[mid].range.location < range.location { lo = mid + 1 } else { hi = mid }
-                }
-                var i = lo
-                while i > 0, lo - i < 64 { i -= 1 }
-                while i < all.count, all[i].range.location < NSMaxRange(range) {
-                    let t = all[i]
-                    i += 1
-                    guard NSMaxRange(t.range) > range.location else { continue }
-                    let start = max(t.range.location, range.location)
-                    let end = min(NSMaxRange(t.range), NSMaxRange(range))
-                    tokens.append(Token(range: NSRange(location: start - range.location, length: end - start), kind: t.kind))
-                }
-            }
-            return PhantomLine(kind: phantomKind, otherLine: otherLine, text: l.text, tokens: tokens)
+            return PhantomLine(kind: phantomKind, otherLine: otherLine, text: l.text, tokens: other?.lineTokens(otherLine) ?? [])
         }
         for h in f.hunks {
             var pending: [DiffLine] = []

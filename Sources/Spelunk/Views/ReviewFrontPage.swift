@@ -9,6 +9,7 @@ struct ReviewPageView: View {
     var body: some View {
         switch page {
         case .overview: ReviewFrontPage(ws: ws, review: review)
+        case .group, .lowSignal: GroupPage(ws: ws, review: review, page: page)
         }
     }
 }
@@ -18,6 +19,8 @@ extension ReviewPage {
     var statusLabel: String {
         switch self {
         case .overview: "Review overview"
+        case .group: "Group page"
+        case .lowSignal: "Low signal page"
         }
     }
 }
@@ -246,7 +249,10 @@ struct ReviewFrontPage: View {
         section("Tiers") {
             VStack(spacing: 0) {
                 ForEach(review.tierCounts) { c in
-                    PageRow { open(review.hunks(in: c.tier)) } label: {
+                    PageRow {
+                        let hs = review.hunks(in: c.tier)
+                        if c.tier.isLowSignal { ws.showCards(.lowSignal, at: review.entry(in: hs)) } else { open(hs) }
+                    } label: {
                         HStack(spacing: 10) {
                             Image(systemName: c.tier.glyph).font(.glyph).foregroundStyle(c.tier.color).frame(width: 14)
                             Text(c.tier.title).foregroundStyle(c.tier.color).frame(width: 130, alignment: .leading)
@@ -279,7 +285,7 @@ struct ReviewFrontPage: View {
             } content: {
                 VStack(spacing: 0) {
                     ForEach(groups, id: \.group.id) { g in
-                        PageRow { open(g.hunks) } label: {
+                        PageRow { ws.showCards(.group(g.group.id)) } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: g.tier.glyph).font(.glyph).foregroundStyle(g.tier.color).frame(width: 14)
                                 Text(g.group.title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.tail)

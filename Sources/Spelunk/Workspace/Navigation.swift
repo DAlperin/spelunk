@@ -19,7 +19,8 @@ extension Workspace {
         navGeneration += 1
         navReason = reason
         if reason != .step && reason != .click { traces.currentStepID = nil }
-        if reason != .click { reviewPage = nil }
+        // A hunk may be a card of the page being shown; `selectHunk` decides.
+        if reason != .click && reason != .hunk { reviewPage = nil }
         switch reason {
         case .hunk:
             Guide.shared.note(.steppedHunk)

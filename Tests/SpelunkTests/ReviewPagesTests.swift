@@ -69,3 +69,68 @@ final class ReviewDigestTests: XCTestCase {
         XCTAssertEqual(maps[0].viewed, 1)
     }
 }
+
+final class ExcerptTests: XCTestCase {
+    private let diff = """
+    diff --git a/src/a.rs b/src/a.rs
+    --- a/src/a.rs
+    +++ b/src/a.rs
+    @@ -3,4 +3,5 @@
+     fn keep() {
+    -    old();
+    +    new_one();
+    +    new_two();
+         shared();
+     }
+    """
+
+    func testLinesCarryTheNumberOfTheVersionTheyBelongTo() {
+        let h = DiffParser.parse(diff)[0].hunks[0]
+        let e = HunkExcerpt(h)
+        XCTAssertEqual(e.hidden, 0)
+        XCTAssertEqual(e.lines.map(\.kind), [.context, .removed, .added, .added, .context, .context])
+        // Zero-based: the removed line is old line 3, the added ones new lines 3 and 4.
+        XCTAssertEqual(e.lines.map(\.line), [2, 3, 3, 4, 5, 6])
+        XCTAssertEqual(e.lines[2].text, "    new_one();")
+    }
+
+    func testALongHunkShowsItsFirstLinesAndCountsTheRest() {
+        let h = DiffParser.parse(diff)[0].hunks[0]
+        let e = HunkExcerpt(h, limit: 4)
+        XCTAssertEqual(e.lines.count, 4)
+        XCTAssertEqual(e.hidden, 2)
+        XCTAssertEqual(HunkExcerpt(h, limit: 6).hidden, 0)
+    }
+
+    func testHighlightingKeepsTheTextAndExpandsTabs() {
+        let doc = SourceDocument(path: "a.rs", text: "fn main() {\n\tlet x = 1;\n}\n")
+        let line = ExcerptLine(kind: .added, line: 1, text: "\tlet x = 1;")
+        XCTAssertEqual(String(ExcerptCard.highlighted(line, in: doc).characters), "    let x = 1;")
+        // A line that is not the document's line at that number is shown as it is in the diff.
+        let stale = ExcerptLine(kind: .added, line: 0, text: "let y = 2;")
+        XCTAssertEqual(String(ExcerptCard.highlighted(stale, in: doc).characters), "let y = 2;")
+        XCTAssertEqual(String(ExcerptCard.highlighted(stale, in: nil).characters), "let y = 2;")
+    }
+}
+
+final class CardStepTests: XCTestCase {
+    private func hunk(_ n: Int) -> Hunk {
+        Hunk(id: "h\(n)", path: "a.rs", oldStart: n, oldCount: 0, newStart: n, newCount: 1, header: "",
+             lines: [DiffLine(kind: .added, text: "line \(n)", oldLine: nil, newLine: n)])
+    }
+
+    func testStepsStayOnThePageUntilTheyRunOffAnEnd() {
+        let cards = [hunk(1), hunk(2), hunk(3)]
+        XCTAssertEqual(ReviewDigest.step(cards, from: "h1", by: 1)?.id, "h2")
+        XCTAssertEqual(ReviewDigest.step(cards, from: "h2", by: -1)?.id, "h1")
+        XCTAssertNil(ReviewDigest.step(cards, from: "h3", by: 1))
+        XCTAssertNil(ReviewDigest.step(cards, from: "h1", by: -1))
+    }
+
+    func testASelectionOffThePageEntersAtTheNearEnd() {
+        let cards = [hunk(1), hunk(2), hunk(3)]
+        XCTAssertEqual(ReviewDigest.step(cards, from: nil, by: 1)?.id, "h1")
+        XCTAssertEqual(ReviewDigest.step(cards, from: "elsewhere", by: -1)?.id, "h3")
+        XCTAssertNil(ReviewDigest.step([], from: nil, by: 1))
+    }
+}

@@ -166,6 +166,7 @@ fatal. The conventions that follow from it:
 | `MainView.swift` | Window root, welcome screen, toolbar, review menu and picker, editor column, status bar, hunk strip |
 | `SidebarView.swift` | Sidebar tabs, file tree, search, fuzzy matching |
 | `ChangesView.swift` | The Review tab: review header, tier list, Triage menu, commit stepper, checkout |
+| `GroupPage.swift` | A group's or the Low signal box's hunks as one scroll of excerpt cards |
 | `ReviewFrontPage.swift` | The review's front page in the editor area, and the review list's entry for it |
 | `SCMView.swift` | The History tab: change graph and pull request list |
 | `CodeView.swift` | The code view (`SourceTextView`), gutter, context menu, hunk boundary drawing |

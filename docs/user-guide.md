@@ -419,7 +419,8 @@ file's first hunk instead. The page has, in order:
 - the tiers, each with its hunk count and how many are viewed;
 - the groups, and the files with a bar of their hunks' tiers.
 
-Clicking a tier, a group or a file opens its first hunk that is not viewed yet. J goes to the first
+Clicking an important tier or a file opens its first hunk that is not viewed yet; a group or a
+low-signal tier opens as a [group page](#group-pages). J goes to the first
 hunk in the list, as it does with nothing selected. Return, or the Start button, does the same on a
 fresh review and continues at the next unviewed important hunk once some are viewed. Moving to any
 file closes the page; Back does not return to it.
@@ -515,7 +516,8 @@ Each hunk is sorted into a tier by the [review rules](rules.md):
 "Review overview" at the top of the list shows the review's [front page](#the-front-page). The
 list has two modes for hunks, and a third, Threads, when the review has a pull request (see
 [Comments, threads and submitting a review](#comments-threads-and-submitting-a-review)). Importance lists the Critical, Behavior and Plumbing tiers, then a "Low
-signal" box holding Docs, Tests and Mechanical hunks, which you can mark viewed together. Files lists
+signal" box holding Docs, Tests and Mechanical hunks, which you can mark viewed together or skim
+first as a [group page](#group-pages). Files lists
 files ordered by their most important hunk. The importance bar and the "x/y important reviewed"
 count above the list cover the important tiers only; a review with nothing important says so instead.
 
@@ -540,6 +542,24 @@ Triage › Group with Claude asks a cheaper model (Hunk grouping, `sonnet` by de
 groups too; those are listed first. "Keep Related Hunks Together" in the Triage menu turns grouping
 in the list off and on. Settings › Review › Grouping sets the maximum number of groups, how much
 overlap merges two groups, and how long a plain word must be to count.
+
+### Group pages
+
+A group, or the Low signal box, can be read as one page instead of one file at a time. Click a
+group's row in the review list (its chevron still folds the members away), the page button on the
+Low signal box, a group or a low-signal tier on the front page, or press G with a hunk selected.
+The editor area then shows the group's hunks as a column of cards in the list's order. Each card
+has the hunk's tier, enclosing item, file and line, size and summary, then its diff with the
+context lines around it, in the editor's syntax and diff colors. A hunk longer than 36 lines shows
+its first lines and a count of the rest.
+
+The review list still drives the page: the selected hunk's card is outlined in its tier's color and
+scrolled to the top, and the context pane follows it. J and K move between the page's cards, and
+past the last or first card they leave the page for the next hunk in the list. V marks the selected
+card viewed and moves to the page's next card that is not; each card also has its own Viewed
+toggle, and "Mark All Viewed" in the page's bar marks every hunk on it. Return, Esc, G or a click on
+a card opens that hunk in its file in the editor. Selecting a hunk that is not on the page, or
+opening any file, closes the page.
 
 ### Quick pass and deep triage
 
@@ -589,7 +609,8 @@ three most recently used are kept.
 
 ### Viewed state
 
-Mark a hunk viewed with V, ⇧⌘V, Space v in vim mode, or the Viewed button on the hunk strip. Marks
+Mark a hunk viewed with V, ⇧⌘V, Space v in vim mode, the Viewed button on the hunk strip, or the
+Viewed toggle on its card of a group page. Marks
 are stored per review, keyed by hunk content, under a name that keeps meaning the same code: the
 pull request number, the jj change id (a change reviewed against its parent keeps its marks across
 rebases), or commit ids. A hunk whose content changes needs another look.

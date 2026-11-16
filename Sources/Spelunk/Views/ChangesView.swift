@@ -360,7 +360,8 @@ struct ChangesView: View {
                         case .hunk(let h):
                             ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id)
                         case .group(let g, let members):
-                            GroupRow(review: review, group: g, hunks: members).selectionDisabled()
+                            GroupRow(review: review, group: g, hunks: members, shown: ws.reviewPage == .group(g.id)) { ws.showCards(.group(g.id)) }
+                                .selectionDisabled()
                             if review.expandedGroups.contains(g.id) {
                                 ForEach(members) { h in
                                     ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id, showTier: review.tier(of: h) != section.tier)
@@ -383,7 +384,7 @@ struct ChangesView: View {
             let low = ChangeTier.lowSignal.flatMap { review.hunks(in: $0) }
             if !low.isEmpty {
                 Section {
-                    LowSignalBox(review: review, hunks: low, open: $review.showLowSignal)
+                    LowSignalBox(review: review, hunks: low, open: $review.showLowSignal, shown: ws.reviewPage == .lowSignal) { ws.showCards(.lowSignal) }
                         .selectionDisabled()
                     if review.showLowSignal {
                         ForEach(ChangeTier.lowSignal) { tier in
@@ -444,19 +445,28 @@ struct FollowsSelection: ViewModifier {
     }
 }
 
-/// A collapsible row for related hunks inside the importance list.
+/// A row for related hunks inside the importance list. Its chevron folds the members away; the
+/// rest of the row shows them as a page of cards.
 struct GroupRow: View {
     @Bindable var review: ReviewSession
     let group: HunkGroup
     let hunks: [Hunk]
+    /// The group's page is the one in the editor area.
+    var shown = false
+    var showPage: () -> Void = {}
     var body: some View {
         let open = review.expandedGroups.contains(group.id)
-        Button {
-            if open { review.expandedGroups.remove(group.id) } else { review.expandedGroups.insert(group.id) }
-        } label: {
-            HStack(spacing: 6) {
+        HStack(spacing: 6) {
+            Button {
+                if open { review.expandedGroups.remove(group.id) } else { review.expandedGroups.insert(group.id) }
+            } label: {
                 Image(systemName: "chevron.right").font(.glyph).rotationEffect(.degrees(open ? 90 : 0))
-                    .foregroundStyle(.secondary).frame(width: 10)
+                    .foregroundStyle(.secondary).frame(width: 10, height: 20).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(open ? "Hide the group's hunks in the list" : "List the group's hunks")
+            Button(action: showPage) {
+            HStack(spacing: 6) {
                 Image(systemName: group.glyph).font(.subheadline)
                     .foregroundStyle(group.kind == .claude ? Tint.claude : group.kind == .removes ? Tint.negative : group.kind == .adds ? Tint.positive : .secondary)
                 VStack(alignment: .leading, spacing: 1) {
@@ -468,10 +478,12 @@ struct GroupRow: View {
                 Text(verbatim: "\(hunks.filter(review.isViewed).count)/\(hunks.count)").font(.caption2.monospaced()).foregroundStyle(.secondary).fixedSize()
             }
             .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help((group.rationale ?? group.title) + "\nClick to read the group's hunks as one page (G)")
         }
-        .buttonStyle(.plain)
-        .help(group.rationale ?? group.title)
         .padding(.vertical, 3)
+        .listRowBackground(shown ? RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Color.secondary.opacity(0.18)).padding(.horizontal, 10) : nil)
     }
 }
 
@@ -642,6 +654,9 @@ struct LowSignalBox: View {
     let review: ReviewSession
     let hunks: [Hunk]
     @Binding var open: Bool
+    /// The box's page is the one in the editor area.
+    var shown = false
+    var showPage: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -658,6 +673,9 @@ struct LowSignalBox: View {
                 .buttonStyle(.plain)
                 Spacer()
                 let unviewed = hunks.filter { !review.isViewed($0) }
+                Button(action: showPage) { Image(systemName: "rectangle.grid.1x2") }
+                    .buttonStyle(.borderless).foregroundStyle(shown ? Color.accentColor : .secondary)
+                    .help("Skim these hunks as one page of excerpts")
                 Button("Mark viewed") { review.markViewed(hunks) }.controlSize(.small).disabled(unviewed.isEmpty).fixedSize()
             }
             if !open {

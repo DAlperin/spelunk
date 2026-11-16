@@ -17,6 +17,35 @@ extension Token: Equatable {
     static func == (a: Token, b: Token) -> Bool { a.range == b.range && a.kind == b.kind }
 }
 
+extension SourceDocument {
+    /// The highlighting of one line, with ranges relative to the line's start; empty past the end
+    /// of the file.
+    func lineTokens(_ line: Int) -> [Token] {
+        guard line >= 0, line < lines.lineCount else { return [] }
+        let range = lines.lineRange(line)
+        let all = syntax.tokens
+        // Tokens are sorted by start: find the first starting at or after the line, then step
+        // back over earlier tokens that may span into it (multi-line strings and comments).
+        var lo = 0, hi = all.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if all[mid].range.location < range.location { lo = mid + 1 } else { hi = mid }
+        }
+        var i = lo
+        while i > 0, lo - i < 64 { i -= 1 }
+        var out: [Token] = []
+        while i < all.count, all[i].range.location < NSMaxRange(range) {
+            let t = all[i]
+            i += 1
+            guard NSMaxRange(t.range) > range.location else { continue }
+            let start = max(t.range.location, range.location)
+            let end = min(NSMaxRange(t.range), NSMaxRange(range))
+            out.append(Token(range: NSRange(location: start - range.location, length: end - start), kind: t.kind))
+        }
+        return out
+    }
+}
+
 /// What the editor shows: the document with phantom lines interleaved, plus the mapping between
 /// display positions and positions in the real document. Without phantoms it is the identity.
 final class DisplayDoc {

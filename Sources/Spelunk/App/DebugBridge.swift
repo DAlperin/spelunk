@@ -165,6 +165,18 @@ final class DebugBridge {
             ws.versionInfo?.versions.first { $0.label.lowercased().hasPrefix(arg.lowercased()) }?.open()
         case "inspector": ws.showInspector = arg != "hide"
         case "overview": ws.showReviewOverview()
+        case "cards":
+            // cards low | toggle | <group title prefix>
+            if arg == "low" { ws.showCards(.lowSignal) }
+            else if arg == "toggle" { ws.toggleCards() }
+            else if let g = ws.review?.tierSections.flatMap(\.items).compactMap({ i -> HunkGroup? in if case .group(let g, _) = i { g } else { nil } })
+                .first(where: { $0.title.lowercased().contains(arg.lowercased()) }) { ws.showCards(.group(g.id)) }
+        case "rawreturn":
+            if let w = mainWindow, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                           windowNumber: w.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                                           isARepeat: false, keyCode: 36) {
+                NSApp.postEvent(e, atStart: false)
+            }
         case "pane": if let p = InspectorPane.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(arg.lowercased()) }) { ws.inspectorPane = p }
         case "outline": ws.showOutline = arg != "close"
         case "problems": ws.showProblems = arg != "close"
