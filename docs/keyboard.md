@@ -13,6 +13,7 @@ These work in any repository window.
 | ⌘[ | Back | Navigate |
 | ⌘] | Forward | Navigate |
 | ⇧⌘D | Go to Definition (of the symbol at the cursor) | Navigate |
+| ⌥⇧⌘D | Peek Definition (of the symbol at the cursor, in a drawer under the editor) | Navigate |
 | ⌘K | Go to File… | Navigate |
 | ⇧⌘K | Command Palette… | Navigate |
 | ⌘P | Filter File Tree (switches to the Files tab and focuses its filter) | Navigate |
@@ -40,6 +41,8 @@ Other shortcuts outside the menu bar:
 | ⌘1 … ⌘9, ⌘0 | While Marks is the open code path | Go to its first nine marks, and the tenth |
 | Press and hold | Back button in the toolbar | List the trail of recent places; choose one to return to it, or keep them as a code path |
 | ⌘-click | Code view | Go to definition |
+| ⌥-click | Code view | Peek the definition in a drawer under the editor |
+| ⌥-click | A caller, callee or reference row in the Context tab | Peek that place |
 | Double-click | Gutter | Toggle a mark on that line |
 
 ## Moving between panes
@@ -88,6 +91,9 @@ Letters are case-insensitive except J.
 | ↑ ↓, ↩, Esc | Palette | Move, run the selected item, close |
 | ⌥↩ | Review picker, on a change | Review from that change up to the working copy |
 | ⌘↩ | Review picker, on a change or pull request | Show it in the History tab |
+| ↑ ↓ | Peek drawer, when it lists several results | Previous, next result |
+| ↩ | Peek drawer | Go to the peeked place in the editor |
+| Esc | Peek drawer, or anywhere in its window outside a text field | Close the drawer |
 | ⌘↩ | Inline comment composer | Add the comment to the pending review |
 | ⌥⌘↩ | Inline comment composer | Post the comment now, outside a review |
 | Esc | Inline comment composer | Discard the draft |
@@ -129,6 +135,8 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Go to Symbol in Workspace… | | always (opens the file palette) |
 | Go Back / Go Forward | ⌘[ / ⌘] | there is history in that direction |
 | Go to Definition | ⇧⌘D | the cursor is in a file |
+| Peek Definition | ⌥⇧⌘D | the cursor is in a file |
+| Close Peek | Esc | the peek drawer is open |
 | Show Files, Show Search, Show History, Show Getting Started | ⇧⌘F for Search | always |
 | Show Review | | a review is open |
 | Open Review… | ⌃⌘R | the folder is a jj or git repository |
@@ -232,6 +240,7 @@ Motions work in normal and both visual modes. Arrow keys work as motions too.
 | Keys | Action |
 |---|---|
 | `gd` | Go to definition |
+| `gp` | Peek the definition in the drawer under the editor |
 | `gh` | Show the hover card for the symbol under the cursor |
 | `K` | Show the hover card when no review is open, otherwise previous hunk. In a jj or git repository the working-copy review is always open, so use `gh` there. |
 | Ctrl-o | Back |

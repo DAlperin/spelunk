@@ -126,6 +126,7 @@ final class VimController {
         switch p {
         case "gg": move(lastCountWasEmpty ? .documentStart : .line(n), count: 1)
         case "gd": if let pos = realCaret() { ws.goToDefinition(at: pos) }
+        case "gp": if let pos = realCaret() { ws.peekDefinition(at: pos) }
         case "gh": showHover()
         case "za": ws.toggleFold()
         case "zo": ws.setFold(false)

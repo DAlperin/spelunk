@@ -10,6 +10,7 @@ enum Prefs {
         static let tabWidth = "editor.tabWidth"
         static let minimap = "editor.minimap"
         static let minimapWidth = "editor.minimapWidth"
+        static let peekHeight = "editor.peekHeight"
         static let hunkBoundary = "editor.hunkBoundary"
         static let hoverEnabled = "hover.enabled"
         static let hoverDelay = "hover.delay"
@@ -50,6 +51,7 @@ enum Prefs {
         Key.tabWidth: 4,
         Key.minimap: true,
         Key.minimapWidth: 70.0,
+        Key.peekHeight: 240.0,
         Key.hunkBoundary: true,
         Key.hoverEnabled: true,
         Key.hoverDelay: 0.6,

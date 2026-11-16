@@ -46,7 +46,7 @@ SPELUNK_IT_REPO=~/path/to/cargo/workspace swift test --filter IntegrationTests
 ```
 
 The unit tests are in `Tests/SpelunkTests`: `CoreTests`, `RulesTests`, `GrammarTests`,
-`DisplayDocTests`, `TrailTests` and `MarksTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
+`DisplayDocTests`, `TrailTests`, `MarksTests`, `ReviewQueryTests` and `PeekTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
 and exercise `rust-analyzer scip` and a live rust-analyzer; they skip when the variable is unset or
 rust-analyzer is not found.
 
@@ -121,6 +121,7 @@ fatal. The conventions that follow from it:
 | `GitHub.swift` | `gh`-based pull request lists, details, threads, checks and review writes |
 | `LinkedPR.swift` | Finding the open pull request for a local review's bookmark or branch |
 | `CommitRange.swift` | The commits in a review range and single-commit diffs |
+| `ReviewQuery.swift` | Parsing the review picker's text, resolving it with jj, git and gh, and the recent reviews list |
 | `HeadCheckout.swift` | Git worktrees at a review's head for Claude sessions and commands |
 | `ReviewPersistence.swift` | Review identity, loading and saving review state, legacy JSON import |
 
@@ -148,6 +149,7 @@ fatal. The conventions that follow from it:
 | `Workspace.swift` | Per-window state: files, navigation, reviews, threads, diff modes, inline blocks |
 | `Navigation.swift` | Navigation reasons and generations, closing and switching reviews |
 | `Trail.swift` | The back and forward stacks as places with how each was reached, and turning the trail into a code path |
+| `Peek.swift` | The peek drawer's results and the commands that fill, step and open them |
 | `Files.swift` | VCS detection and file listing, the file tree, file classification, `SourceDocument` and the document cache |
 | `SCM.swift` | The jj change graph or git log, working-copy status, and jj commands |
 | `CommitGraph.swift` | Lane layout for the history graph |
@@ -186,6 +188,8 @@ fatal. The conventions that follow from it:
 | `RuleWriter.swift` | New Rule from Description |
 | `TrailMenu.swift` | The toolbar's Back button and its trail menu |
 | `Palette.swift` | File and command palettes |
+| `ReviewPalette.swift` | The review picker |
+| `PeekDrawer.swift` | The peek drawer under the editor, its text view, and the Peek affordance on context pane rows |
 | `Vim.swift` | Vim navigation for the code view |
 | `SettingsView.swift` | The Settings window |
 | `ModelMenu.swift` | Model and effort pickers |
@@ -270,9 +274,10 @@ Some commands, with the full list in `DebugBridge.run`:
 | `review jj:<from>:<to>`, `review git:<base>:<head>`, `review pr:<n>`, `review wc` | Open a review |
 | `hunk next\|prev`, `selecthunk <text>`, `mode inline\|split\|after\|before`, `commit next\|prev\|all\|<n>` | Move through a review |
 | `triage`, `groupclaude`, `ask <question>`, `trace <question>` | Run Claude features |
-| `palette files\|commands`, `ptype <text>`, `pclose`, `tab <name>`, `pane context\|paths\|claude`, `outline [close]`, `problems [close]`, `appearance light\|dark\|system` | Drive the UI |
+| `palette files\|commands\|review`, `ptype <text>`, `pclose`, `tab <name>`, `pane context\|paths\|claude`, `outline [close]`, `problems [close]`, `appearance light\|dark\|system` | Drive the UI |
 | `mark`, `marks`, `listmode importance\|files\|threads` | Toggle a mark at the cursor, open the Marks path, set the review list's mode |
-| `key <chars>`, `ctrlkey <char>`, `rawcmd <chars>`, `keycode <n>`, `clickat <x> <y>` | Post input events |
+| `peek <line>:<col>`, `peek refs\|callers [n]`, `peek step <d>`, `peek open\|close`, `peek height <points>` | Drive the peek drawer |
+| `key <chars>`, `ctrlkey <char>`, `rawcmd <chars>`, `keycode <n>`, `return [opt\|cmd]`, `escape`, `clickat <x> <y>` | Post input events |
 | `dump` | Log the workspace, review, jobs and source control state |
 | `snapshot <png>`, `record <dir>`, `recordstop` | Capture the window as a PNG, or as JPEG frames about ten times a second |
 

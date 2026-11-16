@@ -50,6 +50,9 @@ struct SpelunkApp: App {
                 Button("Go to Definition") {
                     if let ws = model.workspace, let p = ws.cursor { ws.goToDefinition(at: p) }
                 }.keyboardShortcut("d", modifiers: [.command, .shift])
+                Button("Peek Definition") {
+                    if let ws = model.workspace, let p = ws.cursor { ws.peekDefinition(at: p) }
+                }.keyboardShortcut("d", modifiers: [.command, .shift, .option])
                 Button("Go to File…") { model.workspace?.palette = .files }.keyboardShortcut("k")
                 Button("Command Palette…") { model.workspace?.palette = .commands }.keyboardShortcut("k", modifiers: [.command, .shift])
                 Button("Filter File Tree") { model.workspace?.sidebarTab = .files; model.focusFilter.toggle() }.keyboardShortcut("p")

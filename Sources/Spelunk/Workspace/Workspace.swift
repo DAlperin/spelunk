@@ -190,6 +190,10 @@ final class Workspace {
         }
     }
     var paletteQuery = ""
+    /// The results shown in the drawer under the editor, when it is open.
+    var peek: PeekState?
+    /// Bumped to move keyboard focus into the peek drawer.
+    var peekFocus = 0
     var scmSection: SCMSection = .changes
     var showBookmarkSwitcher = false
     var showSubmitReview = false

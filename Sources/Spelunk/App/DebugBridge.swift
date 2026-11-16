@@ -266,13 +266,28 @@ final class DebugBridge {
         case "palette": ws.palette = arg == "commands" ? .commands : arg == "review" ? .review : .files
         case "ptype": ws.paletteQuery = arg
         case "pclose": ws.palette = nil
-        case "return":
-            // return [opt|cmd]: a Return key press to the focused view, optionally modified.
+        case "peek":
+            // peek line:col | refs [n] | callers [n] | step <d> | open | close | height <points>
+            let p = arg.split(separator: " ").map(String.init)
+            switch p.first ?? "" {
+            case "refs": if let h = ws.context?.references[safe: Int(p[safe: 1] ?? "") ?? 0] { ws.peekReference(h) }
+            case "callers":
+                let nodes = (ws.showsHunkContext ? ws.changeContext?.callChanges.first?.callers : nil) ?? ws.context?.callers ?? []
+                if let n = nodes[safe: Int(p[safe: 1] ?? "") ?? 0] { ws.peekCall(n, direction: .incoming) }
+            case "step": ws.stepPeek(Int(p[safe: 1] ?? "") ?? 1)
+            case "open": ws.openPeeked()
+            case "close": ws.closePeek()
+            case "height": UserDefaults.standard.set(Double(p[safe: 1] ?? "") ?? PeekDrawer.defaultHeight, forKey: Prefs.Key.peekHeight)
+            default: ws.peekDefinition(at: pos(arg))
+            }
+        case "return", "escape":
+            // return [opt|cmd], escape: a Return or Esc key press to the focused view, optionally modified.
             guard let w = mainWindow else { break }
             let mods: NSEvent.ModifierFlags = arg == "opt" ? [.option] : arg == "cmd" ? [.command] : []
+            let chars = verb == "escape" ? "\u{1b}" : "\r"
             if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: ProcessInfo.processInfo.systemUptime,
-                                        windowNumber: w.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
-                                        isARepeat: false, keyCode: 36) {
+                                        windowNumber: w.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars,
+                                        isARepeat: false, keyCode: verb == "escape" ? 53 : 36) {
                 NSApp.postEvent(e, atStart: false)
             }
         case "folds":

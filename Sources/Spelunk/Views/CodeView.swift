@@ -573,9 +573,9 @@ struct CodeView: NSViewRepresentable {
             return display.realPos(display.lines.position(of: idx))
         }
 
-        func click(at p: SourcePos, command: Bool) {
+        func click(at p: SourcePos, command: Bool, option: Bool = false) {
             guard !secondary else { return }
-            if command { ws.goToDefinition(at: p) } else { ws.didClick(at: p) }
+            if option { ws.peekDefinition(at: p) } else if command { ws.goToDefinition(at: p) } else { ws.didClick(at: p) }
         }
 
         func menu(at p: SourcePos) -> NSMenu {
@@ -589,6 +589,7 @@ struct CodeView: NSViewRepresentable {
             }
             if let word {
                 item("Go to Definition of \(word)") { [ws] in ws.goToDefinition(at: p) }
+                item("Peek Definition of \(word)") { [ws] in ws.peekDefinition(at: p) }
                 item("Show Callers") { [ws] in
                     if let c = ws.context { c.callDirection = .incoming; Task { await ws.loadCalls(c) } }
                 }
@@ -787,10 +788,11 @@ final class SourceTextView: NSTextView {
         guard event.clickCount == 1, selectedRange().length == 0 else { return }
         let p = convert(event.locationInWindow, from: nil)
         let cmd = event.modifierFlags.contains(.command)
+        let opt = event.modifierFlags.contains(.option)
         MainActor.assumeIsolated {
             guard let c = coordinator else { return }
             if let pos = c.position(at: p) {
-                c.click(at: pos, command: cmd)
+                c.click(at: pos, command: cmd, option: opt)
             } else if let display = c.display, !c.secondary,
                       case .fold(let f) = display.entry(display.lines.position(of: characterIndexForInsertion(at: p)).line) {
                 c.ws.unfold(containing: f.lowerBound, in: display.doc)

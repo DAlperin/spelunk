@@ -150,6 +150,7 @@ struct MainView: View {
                     // Ctrl-w pane moves work from anywhere in the window, text fields included.
                     if ws.palette == nil, PaneFocus.handle(e, window: w) { return true }
                     guard !ReviewKeys.focusIsTextInput() else { return false }
+                    if PeekKeys.handle(e, ws: ws) { return true }
                     return ReviewKeys.handle(e, ws: ws)
                 }
                 return handled ? nil : e
@@ -362,6 +363,9 @@ struct EditorColumn: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 fileArea
+            }
+            if let peek = ws.peek {
+                PeekDrawer(ws: ws, state: peek)
             }
             if let r = ws.review, r.pullRequest != nil {
                 Divider()

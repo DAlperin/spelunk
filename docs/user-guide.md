@@ -132,7 +132,8 @@ workspace symbols. ⇧⌘K opens the command palette, which lists every action i
 
 Click a symbol to load it into the inspector's Context tab: its kind, definition, signature and docs, callers
 (expandable up to entry points), callees in call order, implementations, references, and mentions in
-files of other languages. Test callers are hidden until you show them. Click any entry to go there.
+files of other languages. Test callers are hidden until you show them. Click any entry to go there,
+or ⌥-click it to [peek](#peeking) at it without leaving the file you are in.
 Pin keeps the current symbol while you click elsewhere.
 
 The footer names the provider that answered and has a Details button with the state of every
@@ -156,6 +157,28 @@ command is Code Paths › Keep Trail as Code Path, and "Keep Trail as Code Path"
 The editor's context menu also has Show Callers, Show Callees, code path and mark commands,
 "Add Review Comment…" when the review has a pull request, "Ask Claude About This…", and "Generate
 Code Path for … with Claude".
+
+### Peeking
+
+Peek shows a definition, caller or reference in a drawer under the editor, so the editor stays on
+the file, line and hunk it was on and nothing is added to Back. The drawer holds the whole target
+file, read-only and with the editor's syntax colors, scrolled to the target line, which is
+highlighted. Its header names the symbol, the path and line, and what the place is ("caller of
+finish · 3 of 6").
+
+Open it in any of these ways:
+
+- ⌥-click a symbol in the editor, press ⌥⇧⌘D for the symbol at the cursor (`gp` in vim mode), or
+  choose "Peek Definition of …" from the context menu. Several definitions become the drawer's list.
+- In the context pane, ⌥-click a caller, callee or reference row, click the eye that appears on the
+  row under the pointer, or choose Peek from the row's context menu. The drawer's list is the list
+  the row is in (each call site of a caller is one stop), and the row being shown is highlighted.
+
+The drawer takes keyboard focus when it opens. ↑ and ↓ walk the list (the arrows in the header do
+the same), Return or Open goes to the place for real, recording it in history as a click on the row
+would, and Esc or the close button dismisses the drawer and returns focus to where it was. Esc
+closes it from anywhere in the window unless a text field has focus. Drag the drawer's top edge to
+resize it; the height is remembered.
 
 ### Hover cards
 

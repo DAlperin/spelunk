@@ -248,6 +248,10 @@ enum PaletteCommands {
         add("Go to Definition", nil, "⇧⌘D", icon: "arrow.right.circle", when: ws.cursor != nil) {
             if let p = ws.cursor { ws.goToDefinition(at: p) }
         }
+        add("Peek Definition", "in a drawer under the editor", "⌥⇧⌘D", icon: "eye", when: ws.cursor != nil) {
+            if let p = ws.cursor { ws.peekDefinition(at: p) }
+        }
+        add("Close Peek", nil, "Esc", icon: "eye.slash", when: ws.peek != nil) { ws.closePeek() }
         add("Show Files", icon: "folder") { ws.sidebarTab = .files }
         if ws.document?.language == .markdown {
             add(ws.showsMarkdownPreview ? "Show Markdown Source" : "Show Markdown Preview", nil, "⇧⌘M", icon: "doc.richtext") {

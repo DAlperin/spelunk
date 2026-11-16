@@ -279,7 +279,9 @@ struct ContextSection: View {
             ForEach(grouped.keys.sorted().prefix(60), id: \.self) { path in
                 Text(path).font(.caption2.monospaced()).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head).padding(.top, 3)
                 ForEach(grouped[path]!.sorted { $0.location.line < $1.location.line }) { h in
-                    Button { ws.followReference(h) } label: {
+                    Button {
+                        if NSEvent.modifierFlags.contains(.option) { ws.peekReference(h) } else { ws.followReference(h) }
+                    } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             RoleTag(role: role(of: h))
                             Text(verbatim: String(h.location.displayLine)).font(.caption2.monospaced()).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
@@ -289,6 +291,8 @@ struct ContextSection: View {
                         }
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain)
+                    .peekRow(ws, at: [h.location]) { ws.peekReference(h) }
+                    .contextMenu { Button("Peek") { ws.peekReference(h) } }
                 }
             }
         }
@@ -396,7 +400,9 @@ struct CallTreeRow: View {
                         .frame(width: 12, height: 16).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
-                Button { ws.followCall(node, direction: direction) } label: {
+                Button {
+                    if NSEvent.modifierFlags.contains(.option) { ws.peekCall(node, direction: direction) } else { ws.followCall(node, direction: direction) }
+                } label: {
                     HStack(spacing: 6) {
                         Text(node.name).font(.codeName.weight(depth == 0 ? .medium : .regular)).lineLimit(1)
                             .foregroundStyle(node.isRecursive ? Tint.caution : .primary)
@@ -414,7 +420,9 @@ struct CallTreeRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .peekRow(ws, at: Workspace.peekItems(for: node, direction: direction).map(\.location)) { ws.peekCall(node, direction: direction) }
                 .contextMenu {
+                    Button("Peek") { ws.peekCall(node, direction: direction) }
                     Button("Add to Code Path") {
                         ws.traces.insert(TraceStep(title: node.name, location: node.location, edge: direction == .incoming ? .caller : .callee, source: node.source,
                                                    snippet: ws.docs.document(node.location.path)?.lineText(node.location.line).trimmingCharacters(in: .whitespaces) ?? ""))
