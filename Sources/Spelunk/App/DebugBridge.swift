@@ -209,6 +209,7 @@ final class DebugBridge {
         case "askopen": ws.openAsk()
         case "submitclose": ws.showSubmitReview = false
         case "commentclose": ws.commentDraft = nil
+        case "appearance": NSApp.appearance = arg == "system" ? nil : NSAppearance(named: arg == "light" ? .aqua : .darkAqua)
         case "palette": ws.palette = arg == "commands" ? .commands : .files
         case "ptype": ws.paletteQuery = arg
         case "pclose": ws.palette = nil
