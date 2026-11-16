@@ -277,12 +277,15 @@ enum PaletteCommands {
         add("Mark Hunk Viewed", nil, "⇧⌘V", icon: "checkmark.circle", when: hasReview && ws.selectedHunkID != nil) {
             if let id = ws.selectedHunkID { ws.review?.toggleViewed(id); ReviewNav.next(ws) }
         }
-        add(ws.diffShown ? "Hide Diff" : "Show Diff", ws.diffShown ? "show the file plain" : "in \(ws.diffMode.rawValue) mode", "⌥⌘P",
+        add(ws.diffShown ? "Hide Diff" : "Show Diff", ws.diffShown ? "show the file without the review's diff" : "in \(ws.diffMode.rawValue) mode", "⌥⌘P",
             icon: "rectangle.split.2x1", when: hasReview) { ws.toggleDiff() }
         for m in DiffMode.allCases {
-            let current = m == .plain ? !ws.diffShown : ws.diffShown && ws.diffMode == m
-            add("Diff: \(m.rawValue)", m == .plain ? "the file without the review's diff" : m == .inline ? "new version with removed lines in place" : m == .split ? "old and new side by side" : "\(m.rawValue.lowercased()) version only",
+            let current = m == .off ? !ws.diffShown : ws.diffShown && ws.diffMode == m
+            add("Diff: \(m.rawValue)", m == .off ? "the file without the review's diff" : m == .inline ? "the other version's lines in place" : "old and new side by side",
                 icon: "rectangle.split.2x1", when: hasReview && !current) { ws.setDiffMode(m) }
+        }
+        for v in ws.versionInfo?.versions ?? [] where !v.current {
+            add("Show Version: \(v.label)", v.detail, icon: "clock.arrow.circlepath") { v.open() }
         }
         add("Submit GitHub Review…", "\(ws.review?.pendingForCurrentPR.count ?? 0) pending comments", icon: "paperplane",
             when: ws.review?.pullRequest != nil) { ws.showSubmitReview = true }

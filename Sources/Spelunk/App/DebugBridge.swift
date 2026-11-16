@@ -90,7 +90,14 @@ final class DebugBridge {
         case "switchbm": if let b = ws.scm.bookmarkRefs.first(where: { $0.label == arg }) { Task { await ws.scm.switchTo(b) } }
         case "rebasebm": if let b = ws.scm.bookmarkRefs.first(where: { $0.label == arg }) { Task { await ws.scm.rebaseOnto(b) } }
         case "fetchall": Task { await ws.scm.fetchAllRemotes() }
-        case "diff": if let m = DiffMode(rawValue: arg.capitalized) { ws.setDiffMode(m) }
+        case "diff":
+            // diff off|inline|split, or before|after for the version; plain is the old name for off.
+            switch arg {
+            case "before": ws.setReviewSide(.before)
+            case "after": ws.setReviewSide(.after)
+            case "plain": ws.setDiffMode(.off)
+            default: if let m = DiffMode(rawValue: arg.capitalized) { ws.setDiffMode(m) }
+            }
         case "click": ws.didClick(at: pos(arg))
         case "def": ws.goToDefinition(at: pos(arg))
         case "server":
@@ -153,6 +160,10 @@ final class DebugBridge {
             if let h = ws.review?.allHunks.first(where: { $0.path.contains(arg) || $0.lines.contains { $0.kind != .context && $0.text.contains(arg) } }) { ws.selectHunk(h) }
         case "runattach":
             if let r = ws.review, let h = r.allHunks.first(where: { $0.id == ws.selectedHunkID }) { r.attachments(for: h).forEach(r.runAttachment) }
+        case "version":
+            // version <label prefix>: picks an entry of the version chip's menu
+            ws.versionInfo?.versions.first { $0.label.lowercased().hasPrefix(arg.lowercased()) }?.open()
+        case "inspector": ws.showInspector = arg != "hide"
         case "pane": if let p = InspectorPane.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(arg.lowercased()) }) { ws.inspectorPane = p }
         case "outline": ws.showOutline = arg != "close"
         case "problems": ws.showProblems = arg != "close"
@@ -386,7 +397,8 @@ final class DebugBridge {
         var s = "doc=\(ws.document?.path ?? "-") cursor=\(String(describing: ws.cursor)) ra=\(ws.ra.status.label) scip=\(ws.scip.summary)\n"
         for srv in ws.servers where srv.status != .off { s += "server \(srv.spec.name) \(srv.status.label) in \(srv.serverRoot.path)\n" }
         if let d = ws.document { s += "language \(d.languageName) outline=\(d.syntax.flatOutline.count) tokens=\(d.syntax.tokens.count)\n" }
-        if let v = ws.versionInfo { s += "version \(v.title) \(v.notReviewed ?? "-") alternatives=\(v.alternatives.map(\.label))\n" }
+        if let v = ws.versionInfo { s += "version \(v.title) \(v.notReviewed ?? "-") versions=\(v.versions.map { ($0.current ? "*" : "") + $0.label + " " + $0.detail })\n" }
+        s += "diff shown=\(ws.diffShown) mode=\(ws.diffMode.rawValue) side=\(ws.reviewSide.rawValue) inspector=\(ws.showInspector)\n"
         let g = Guide.shared
         s += "guide visible=\(g.visible) closed=\(g.closed) focus=\(g.focus?.id ?? "-") done=\(Guide.steps.filter(g.isDone).map(\.id)) events=\(g.events.map(\.rawValue).sorted())\n"
         if !ws.search.query.isEmpty { s += "search '\(ws.search.searched)' matches=\(ws.search.matchCount) files=\(ws.search.groups.count) exts=\(Set(ws.search.groups.map { $0.path.pathExtension }).sorted()) truncated=\(ws.search.truncated) error=\(ws.search.error ?? "-")\n" }

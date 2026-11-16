@@ -203,12 +203,12 @@ struct MainToolbar: ToolbarContent {
             }
 
             if ws.diffPickerApplies {
-                Picker("Diff", selection: Binding(get: { !ws.diffShown ? .plain : ws.diffMode == .before ? .after : ws.diffMode }, set: { ws.setDiffMode($0) })) {
-                    ForEach(DiffMode.toolbar) { Text($0.rawValue).tag($0) }
+                Picker("Diff", selection: Binding(get: { ws.diffShown ? ws.diffMode : .off }, set: { ws.setDiffMode($0) })) {
+                    ForEach(DiffMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 220)
-                .help("Plain: the file without the review's diff. Inline: new version with removed lines in place. Split: old and new side by side. After: the new version only.")
+                .frame(width: 170)
+                .help("How the review's change is drawn. Off: the file with change bars only (⌥⌘P). Inline: the other version's lines in place. Split: old and new side by side, with the context pane hidden. The chip above the editor picks Before or After.")
             }
             if ws.reviewing {
                 Toggle(isOn: Binding(get: { ignoreWhitespace }, set: { Prefs.setIgnoreWhitespace($0) })) {
@@ -452,7 +452,7 @@ struct BreadcrumbBar: View {
 }
 
 /// Which text of the file is open: the working copy, or a review's Before or After. Its menu
-/// switches to the other versions that exist.
+/// lists every version that exists, with the open one checked.
 struct VersionChip: View {
     let info: VersionInfo
 
@@ -461,6 +461,7 @@ struct VersionChip: View {
             Image(systemName: icon).font(.caption)
             Text(verbatim: info.title)
             if let n = info.notReviewed { Text(verbatim: "· " + n).foregroundStyle(Tint.caution) }
+            if hasChoice { Image(systemName: "chevron.down").font(.glyph) }
         }
         .font(.subheadline.weight(.medium))
         .foregroundStyle(tint)
@@ -468,12 +469,17 @@ struct VersionChip: View {
         .background(tint.opacity(0.12), in: Capsule())
         .overlay(Capsule().strokeBorder(info.notReviewed != nil ? Tint.caution.opacity(0.6) : .clear))
         Group {
-            if info.alternatives.isEmpty {
+            if !hasChoice {
                 label
             } else {
                 Menu {
-                    Section("Show") {
-                        ForEach(info.alternatives) { a in Button(a.label) { a.open() } }
+                    Section("Version of This File") {
+                        ForEach(info.versions) { v in
+                            Toggle(isOn: Binding(get: { v.current }, set: { _ in if !v.current { v.open() } })) {
+                                Text(verbatim: v.label)
+                                if !v.detail.isEmpty { Text(verbatim: v.detail) }
+                            }
+                        }
                     }
                 } label: { label }
                 .menuStyle(.button)
@@ -484,6 +490,8 @@ struct VersionChip: View {
         .fixedSize()
         .help(info.help)
     }
+
+    private var hasChoice: Bool { info.versions.contains { !$0.current } }
 
     private var icon: String {
         switch info.kind {

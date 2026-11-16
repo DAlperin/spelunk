@@ -66,6 +66,7 @@ extension Workspace {
         if key != nil { Guide.shared.note(.openedReview) }
         if key != activeReviewKey {
             diffShown = true
+            reviewSide = .after
             activeReviewKey = key
             selectedHunkID = nil
             changeContext = nil

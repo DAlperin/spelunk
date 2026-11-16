@@ -25,7 +25,7 @@ These work in any repository window.
 | ⇧⌘B | Toggle Mark at the cursor line (adds it to the Marks code path, or takes it out) | Code Paths |
 | ⇧⌘M | Show Markdown Preview / Show Markdown Source (a markdown file is open) | View |
 | ⌥⌘W | Close Review, Back to Working Copy | Review |
-| ⌥⌘P | Hide Diff / Show Diff (Plain, or back to the last diff mode) | Review |
+| ⌥⌘P | Hide Diff / Show Diff (Off, or back to the last diff mode) | Review |
 | ⌘J | Next Hunk | Review |
 | ⇧⌘J | Previous Hunk | Review |
 | ⇧⌘V | Mark Hunk Viewed (toggles, then moves to the next hunk) | Review |
@@ -120,7 +120,8 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Triage Review with Claude | | a review is open |
 | Next Hunk / Previous Hunk | ⌘J / ⇧⌘J | a review is open |
 | Mark Hunk Viewed | ⇧⌘V | a hunk is selected |
-| Diff: Plain, Diff: Inline, Diff: Split, Diff: After, Diff: Before | | a review is open (the current mode is hidden) |
+| Diff: Off, Diff: Inline, Diff: Split | | a review is open (the current mode is hidden) |
+| Show Version: *version* | | the open file has other versions (Before, After, Working copy) |
 | Submit GitHub Review… | | the review has a pull request |
 | Close Review | | a review other than the working copy is shown |
 | Add Location to Code Path | ⇧⌘T | a file is open |

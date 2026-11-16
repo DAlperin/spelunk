@@ -17,15 +17,13 @@ enum InspectorPane: String, CaseIterable, Identifiable {
 
 enum ReviewSide: String, CaseIterable { case before = "Before", after = "After" }
 
-/// How a review shows a file: the new version with removed lines inline, both versions side by
-/// side, or either version alone.
+/// How a review's change is drawn on a file: not at all, with the other version's lines in place,
+/// or with both versions side by side. Which version is open is `Workspace.reviewSide`.
 enum DiffMode: String, CaseIterable, Identifiable {
-    /// Plain is the file without the review's decorations; choosing it turns `diffShown` off and
+    /// Off is the file without the review's decorations; choosing it turns `diffShown` off and
     /// leaves the stored mode alone.
-    case plain = "Plain", inline = "Inline", split = "Split", after = "After", before = "Before"
+    case off = "Off", inline = "Inline", split = "Split"
     var id: String { rawValue }
-    /// The modes offered in the toolbar; Before stays reachable from menus and the palette.
-    static let toolbar: [DiffMode] = [.plain, .inline, .split, .after]
 }
 
 /// What the context pane is about: the symbol under the cursor.
@@ -137,8 +135,8 @@ final class Workspace {
 
     /// Whether the editor shows the active review's diff on the review's files. Arriving at a hunk,
     /// a thread or a comment turns it on; opening a file from Files, Search or the palette turns it
-    /// off while the review follows the working copy; the toolbar's Plain choice turns it off.
-    var diffShown = true
+    /// off while the review follows the working copy; the toolbar's Off choice turns it off.
+    var diffShown = true { didSet { syncSplitInspector() } }
 
     /// Review mode: the review being shown decorates its files with removed lines inline, hunk
     /// tiers, review folds and comments. Otherwise its files read as plain code with gutter change bars.
@@ -171,13 +169,13 @@ final class Workspace {
 
     func setMarkdownPreview(_ on: Bool) {
         markdownSource = !on
-        if on && documentInReview { setDiffMode(.plain) }
+        if on && documentInReview { setDiffMode(.off) }
     }
 
     /// Hides the review's diff on its files, or shows it again in the last mode used.
     func toggleDiff() {
         guard review != nil else { return }
-        setDiffMode(diffShown ? .plain : diffMode)
+        setDiffMode(diffShown ? .off : diffMode)
     }
 
     /// Whether the toolbar's diff picker applies: the open file is one of the active review's.
@@ -249,10 +247,34 @@ final class Workspace {
             if newValue == nil, let k = activeReviewKey { closeReview(k) }
         }
     }
-    var diffMode: DiffMode = DiffMode(rawValue: UserDefaults.standard.string(forKey: "editor.diffMode") ?? "") ?? .inline {
-        didSet { UserDefaults.standard.set(diffMode.rawValue, forKey: "editor.diffMode") }
+    /// The last way the diff was drawn, Inline or Split; `diffShown` says whether it is drawn now.
+    var diffMode: DiffMode = UserDefaults.standard.string(forKey: "editor.diffMode") == DiffMode.split.rawValue ? .split : .inline {
+        didSet {
+            UserDefaults.standard.set(diffMode.rawValue, forKey: "editor.diffMode")
+            syncSplitInspector()
+        }
     }
-    var reviewSide: ReviewSide { diffMode == .before ? .before : .after }
+    /// Which version of the review's files hunks, threads and comments open in. The version chip
+    /// sets it; a new review starts on After.
+    var reviewSide: ReviewSide = .after
+    /// Whether the inspector was open when the split view took its space; nil outside the split view.
+    @ObservationIgnored private var inspectorBeforeSplit: Bool?
+
+    /// The editor is drawing both versions side by side.
+    var splitActive: Bool { review != nil && diffShown && diffMode == .split }
+
+    /// Hides the inspector while the split view is on, and puts it back afterwards. Opening the
+    /// inspector by hand during the split view keeps it open.
+    private func syncSplitInspector() {
+        if splitActive {
+            guard inspectorBeforeSplit == nil else { return }
+            inspectorBeforeSplit = showInspector
+            showInspector = false
+        } else if let was = inspectorBeforeSplit {
+            inspectorBeforeSplit = nil
+            if was { showInspector = true }
+        }
+    }
     /// The old side of the selected file, for the split view's left pane.
     var splitDocument: SourceDocument?
     var selectedHunkID: String?
@@ -996,7 +1018,7 @@ final class Workspace {
         if changeContext?.hunkID != h.id { loadChangeContext(for: h) }
         guard let r = review, let f = r.file(for: h) else { return }
         Task {
-            let side: ReviewSession.Side = (reviewSide == .before || f.status == .deleted) ? .old : .new
+            let side: ReviewSession.Side = f.status == .deleted || (reviewSide == .before && f.status != .added) ? .old : .new
             let line = side == .old ? h.anchorOldLine : h.anchorNewLine
             if side == .new && r.afterIsWorkingCopy {
                 open(CodeLocation(path: f.newPath, range: SourceRange(line: line)), record: true, generation: gen)
@@ -1042,13 +1064,13 @@ final class Workspace {
         let gen = beginNavigation(.thread)
         Task {
             if side == .old {
-                if diffMode != .before { diffMode = .before }
+                showBeforeSide()
                 if let doc = await r.document(t.path, side: .old) { show(doc, line: line - 1, generation: gen) }
             } else if r.afterIsWorkingCopy {
-                if diffMode == .before { diffMode = .inline }
+                reviewSide = .after
                 open(CodeLocation(path: t.path, range: SourceRange(line: line - 1)), generation: gen)
             } else if let doc = await r.document(t.path, side: .new) {
-                if diffMode == .before { diffMode = .inline }
+                reviewSide = .after
                 show(doc, line: line - 1, generation: gen)
             }
         }
@@ -1059,13 +1081,13 @@ final class Workspace {
         let gen = beginNavigation(.thread)
         Task {
             if c.side == "LEFT" {
-                diffMode = .before
+                showBeforeSide()
                 if let d = await r.document(c.path, side: .old) { show(d, line: c.line - 1, generation: gen) }
             } else if r.afterIsWorkingCopy {
-                if diffMode == .before { diffMode = .inline }
+                reviewSide = .after
                 open(CodeLocation(path: c.path, range: SourceRange(line: c.line - 1)), generation: gen)
             } else if let d = await r.document(c.path, side: .new) {
-                if diffMode == .before { diffMode = .inline }
+                reviewSide = .after
                 show(d, line: c.line - 1, generation: gen)
             }
         }
@@ -1102,17 +1124,25 @@ final class Workspace {
     }
 
     func setDiffMode(_ mode: DiffMode) {
-        guard mode != .plain else { diffShown = false; return }
-        diffShown = true
-        let sideChanged = (mode == .before) != (diffMode == .before)
+        guard mode != .off else { diffShown = false; return }
+        if mode == .split { reviewSide = .after }
         diffMode = mode
-        if sideChanged || mode == .split, let id = selectedHunkID, let h = review?.allHunks.first(where: { $0.id == id }) { selectHunk(h) }
+        diffShown = true
+        if mode == .split, let id = selectedHunkID, let h = review?.allHunks.first(where: { $0.id == id }) { selectHunk(h) }
     }
 
+    /// Opens the selected hunk in the review's Before or After version, with the diff shown.
     func setReviewSide(_ side: ReviewSide) {
+        if side == .before { showBeforeSide() } else { reviewSide = .after }
         diffShown = true
-        if side == .before { diffMode = .before } else if diffMode == .before { diffMode = .inline }
         if let id = selectedHunkID, let h = review?.allHunks.first(where: { $0.id == id }) { selectHunk(h) }
+    }
+
+    /// Makes Before the version being read. The split view's right pane is always After, so it
+    /// gives way to the inline diff.
+    func showBeforeSide() {
+        reviewSide = .before
+        if diffMode == .split { diffMode = .inline }
     }
 
     /// Show the other side's lines inline (removed lines in the After view, added lines in Before).

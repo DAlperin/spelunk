@@ -46,8 +46,9 @@ SCIP index if there is one, starts the working-copy review, and opens `README.md
 - The editor in the middle shows one file, with a breadcrumb bar above it (path and enclosing item)
   and a status bar below. The chip at the right of the breadcrumb says which version of the file is
   open: Working copy (the file on disk), After (as a review has it, with its commit) in green, or
-  Before in red. Its menu switches to the file's other versions. When a fixed review is active and
-  the file open is the working copy's, the chip turns orange and reads "not <review>'s version".
+  Before in red. Its menu lists the file's versions (Before, After, Working copy) with the open one
+  checked, and picks another. When a fixed review is active and the file open is the working copy's,
+  the chip turns orange and reads "not <review>'s version".
 - The inspector on the right (toggle it with the rightmost toolbar button) has three tabs, always
   visible. Context follows what you are doing: the symbol under the cursor, or the selected hunk.
   Paths holds the code paths. Claude holds your questions and their answers. Each tab says when it
@@ -56,9 +57,10 @@ SCIP index if there is one, starts the working-copy review, and opens `README.md
   going, or how many finished since you last looked.
 - The file's outline opens from the last item of the breadcrumb bar, and cargo clippy's problems
   from the status bar.
-- The toolbar has Back (hold it for the trail of places you have been) and Forward, a repository menu (restart the language server, run cargo
-  clippy, generate the SCIP index, reveal in Finder), the review menu, the diff mode picker while a
-  reviewed file is open, and Ask and Trace buttons.
+- The toolbar has Back (hold it for the trail of places you have been) and Forward, a repository
+  menu (restart the language server, run cargo clippy, generate the SCIP index, reveal in Finder),
+  the review menu, the diff picker (Off, Inline, Split) while a reviewed file is open, and Ask and
+  Trace buttons.
 
 ## Reading code
 
@@ -199,17 +201,21 @@ review mode and browsing, and the split diff view shows no folds so its two side
 
 ### Diff modes
 
-While a file of the review is open, the toolbar's picker sets how it is shown:
+While a file of the review is open, the toolbar's picker sets how the change is drawn:
 
 | Mode | Shows |
 |---|---|
-| Plain | The file without the review's diff: change bars in the gutter only |
-| Inline | The new version, with removed lines in place, numbered with their old line numbers |
-| Split | The old version on the left and the new on the right, scrolled together |
-| After | The new version only |
-| Before | The old version only (from the command palette, "Diff: Before") |
+| Off | The file without the review's diff: change bars in the gutter only |
+| Inline | The open version with the other version's lines in place: removed lines in After, added lines in Before, each numbered with its own line number |
+| Split | The old version on the left and the new on the right, scrolled together. The context pane is hidden while Split is on and comes back afterwards; its toolbar button still opens it |
 
-⌥⌘P (Review › Hide Diff) switches to Plain, and pressing it again goes back to the last mode used.
+⌥⌘P (Review › Hide Diff) switches to Off, and pressing it again goes back to the last mode used.
+
+Which version of the file is open is the version chip's choice, at the right of the breadcrumb bar:
+Before, After or Working copy. Picking Before or After there also sets the version the review's
+hunks open in, until you pick the other or open another review. Split always has After on the
+right, so picking Before from the chip switches Split to Inline. The palette has the same choices
+as "Show Version: …".
 
 ### Markdown
 
@@ -219,7 +225,7 @@ Images and links with relative paths resolve against the file's folder: a link t
 the repository opens it in the editor, a `#heading` link scrolls to that heading, and web links open
 in the browser. The Preview / Source switch above the editor, or ⇧⌘M, shows the markdown source.
 Opening a markdown file at a line (a search result, a code path step) shows the source at that line.
-A review's diff on a markdown file shows on the source; Plain shows the rendered page.
+A review's diff on a markdown file shows on the source; Off shows the rendered page.
 
 ### Whitespace
 
@@ -399,14 +405,14 @@ the review has no changes the diff picker and review keys are hidden.
 
 The editor shows a review's files in one of two ways. With the diff shown (review mode) you get
 removed lines inline, tier bars on hunks, unchanged functions folded, comments, and the whitespace
-button. Plain shows the same files as ordinary code, with change bars in the gutter: green for added
+button. Off shows the same files as ordinary code, with change bars in the gutter: green for added
 lines, blue for lines that replace removed ones, and a red tick where lines were deleted. The
-toolbar's picker (Plain, Inline, Split, After) shows and switches the choice whenever the open file is
+toolbar's picker (Off, Inline, Split) shows and switches the choice whenever the open file is
 one of the active review's.
 
 How you arrive decides it, not which sidebar tab is showing. Selecting a hunk, moving between hunks
 (J and K, or the Navigate menu), a review thread or a comment shows the diff. Opening a file from the
-Files tab, search results, the palette or the History file list shows it plain while the active
+Files tab, search results, the palette or the History file list shows it without the diff while the active
 review follows the working copy. Everything else (definitions, references, Back) leaves it as it was.
 Moving between hunks leaves the sidebar on its tab, so History or Search stays open while you step
 through a review.
