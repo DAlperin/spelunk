@@ -679,10 +679,10 @@ final class SourceTextView: NSTextView {
                 used.size.width = end.maxX
             }
             guard used.intersects(dirtyRect.insetBy(dx: -400, dy: -20)) else { continue }
-            let label = NSAttributedString(string: "→ step \(step)", attributes: [.font: font, .foregroundColor: NSColor.systemPurple])
+            let label = NSAttributedString(string: "→ step \(step)", attributes: [.font: font, .foregroundColor: Theme.violet])
             let sz = label.size()
             let box = NSRect(x: used.maxX + 12, y: used.midY - sz.height / 2 - 2, width: sz.width + 10, height: sz.height + 4)
-            NSColor.systemPurple.withAlphaComponent(0.16).setFill()
+            Theme.violet.withAlphaComponent(0.16).setFill()
             NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
             label.draw(at: NSPoint(x: box.minX + 5, y: box.minY + 2))
         }
@@ -909,20 +909,20 @@ final class GutterView: NSView {
                     tinted?.draw(in: NSRect(x: 3, y: y + h / 2 - 5, width: 11, height: 10))
                 }
                 if let d = diagLines[line]?.first {
-                    (d.level == .error ? NSColor.systemRed : NSColor.systemYellow).setFill()
+                    (d.level == .error ? Theme.negative : Theme.caution).setFill()
                     NSBezierPath(ovalIn: NSRect(x: 17, y: y + h / 2 - 3, width: 6, height: 6)).fill()
                 }
                 if let n = badges[line] {
                     let r = NSRect(x: 17, y: y + h / 2 - 7, width: 14, height: 14)
                     let path = NSBezierPath(ovalIn: r)
-                    if line == currentStep { NSColor.systemPurple.setFill(); path.fill() }
-                    else { NSColor.systemPurple.setStroke(); path.lineWidth = 1.2; path.stroke() }
+                    if line == currentStep { Theme.violet.setFill(); path.fill() }
+                    else { Theme.violet.setStroke(); path.lineWidth = 1.2; path.stroke() }
                     let num = NSAttributedString(string: String(n), attributes: [.font: NSFont.systemFont(ofSize: 8.5, weight: .bold),
-                                                                                 .foregroundColor: line == currentStep ? NSColor.white : NSColor.systemPurple])
+                                                                                 .foregroundColor: line == currentStep ? NSColor.white : Theme.violet])
                     let sz = num.size()
                     num.draw(at: NSPoint(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2))
                 } else if trace.contains(line) {
-                    NSColor.systemPurple.setFill()
+                    Theme.violet.setFill()
                     NSBezierPath(roundedRect: NSRect(x: 25, y: y + h / 2 - 3, width: 6, height: 6), xRadius: 1, yRadius: 1).fill()
                 }
                 if marks.contains(line) {

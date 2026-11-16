@@ -16,7 +16,7 @@ struct GuideCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if let done = guide.justDone {
                         Label("Done: \(done)", systemImage: "checkmark.circle.fill")
-                            .font(.callout.weight(.medium)).foregroundStyle(.green)
+                            .font(.callout.weight(.medium)).foregroundStyle(Tint.positive)
                             .transition(.opacity)
                     }
                     if let s = guide.focus { stepBody(s) } else { finishedBody }
@@ -34,7 +34,7 @@ struct GuideCard: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "flashlight.on.fill").foregroundStyle(.orange)
+            Image(systemName: "flashlight.on.fill").foregroundStyle(Tint.caution)
             Text("Getting Started").font(.headline)
             Spacer()
             Text("\(guide.doneCount) of \(Guide.steps.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
@@ -53,7 +53,7 @@ struct GuideCard: View {
     private var progress: some View {
         HStack(spacing: 3) {
             ForEach(Guide.steps) { s in
-                Capsule().fill(guide.isDone(s) ? Color.green : s.id == guide.focus?.id ? Color.orange : Color.secondary.opacity(0.25))
+                Capsule().fill(guide.isDone(s) ? Tint.positive : s.id == guide.focus?.id ? Tint.caution : Color.secondary.opacity(0.25))
                     .frame(height: 3)
             }
         }
@@ -101,7 +101,7 @@ struct GuideCard: View {
                 Button { guide.picked = s.id } label: {
                     HStack(spacing: 8) {
                         Image(systemName: guide.isDone(s) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(guide.isDone(s) ? Color.green : Color.secondary)
+                            .foregroundStyle(guide.isDone(s) ? Tint.positive : Color.secondary)
                         Text(s.title).foregroundStyle(guide.isDone(s) ? .secondary : .primary)
                         Spacer()
                     }

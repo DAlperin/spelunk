@@ -68,7 +68,7 @@ struct BookmarkSwitcher: View {
                 HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(busy) }
                     .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 6)
             } else if let e = scm.lastError {
-                Text(e).font(.caption).foregroundStyle(.red).lineLimit(4).textSelection(.enabled)
+                Text(e).font(.caption).foregroundStyle(Tint.negative).lineLimit(4).textSelection(.enabled)
                     .padding(.horizontal, 12).padding(.bottom, 6)
             }
             Divider()
@@ -93,10 +93,10 @@ struct BookmarkSwitcher: View {
                 if let l = p.latest {
                     if p.behind == 0 {
                         Label("Up to date with \(l.label) as of the last fetch", systemImage: "checkmark.circle")
-                            .foregroundStyle(.green).font(.caption)
+                            .foregroundStyle(Tint.positive).font(.caption)
                     } else {
                         Label("\(l.label) is \(BookmarkChip.count(p.behind)) commit\(p.behind == 1 ? "" : "s") ahead of @", systemImage: "arrow.down.circle")
-                            .foregroundStyle(.orange).font(.caption)
+                            .foregroundStyle(Tint.caution).font(.caption)
                         HStack(spacing: 6) {
                             Button("New Change on \(l.label)") { switchTo(l) }
                                 .help("jj new \(l.label)" + (p.ahead > 0 ? "; your changes stay where they are" : ""))
@@ -142,13 +142,13 @@ struct BookmarkSwitcher: View {
                 if let r = b.remote {
                     Text(r).font(.system(size: 10, weight: .medium))
                         .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Color.blue.opacity(0.15), in: Capsule()).foregroundStyle(.blue)
+                        .background(Tint.info.opacity(0.15), in: Capsule()).foregroundStyle(Tint.info)
                 }
                 if b.label == scm.position?.base {
-                    Image(systemName: "checkmark").font(.caption).foregroundStyle(.green).help("@ is on this bookmark")
+                    Image(systemName: "checkmark").font(.caption).foregroundStyle(Tint.positive).help("@ is on this bookmark")
                 }
                 Spacer(minLength: 4)
-                Text(b.changeId).font(.system(size: 10, design: .monospaced)).foregroundStyle(.purple)
+                Text(b.changeId).font(.system(size: 10, design: .monospaced)).foregroundStyle(Tint.changeID)
                 Text(b.ago.replacingOccurrences(of: " ago", with: "")).font(.caption2).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
             }
             Text(b.description.isEmpty ? "(no description)" : b.description)

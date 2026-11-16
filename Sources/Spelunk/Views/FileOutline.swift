@@ -257,10 +257,10 @@ final class StepBadgeView: NSView {
         for (i, n) in steps.enumerated() {
             let r = NSRect(x: CGFloat(i) * (size + 2), y: (bounds.height - size) / 2, width: size, height: size).insetBy(dx: 0.5, dy: 0.5)
             let circle = NSBezierPath(ovalIn: r)
-            if n == current { NSColor.systemPurple.setFill(); circle.fill() }
-            NSColor.systemPurple.setStroke()
+            if n == current { Theme.violet.setFill(); circle.fill() }
+            Theme.violet.setStroke()
             circle.stroke()
-            let s = NSAttributedString(string: String(n), attributes: [.font: font, .foregroundColor: n == current ? NSColor.white : NSColor.systemPurple])
+            let s = NSAttributedString(string: String(n), attributes: [.font: font, .foregroundColor: n == current ? NSColor.white : Theme.violet])
             let sz = s.size()
             s.draw(at: NSPoint(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2))
         }

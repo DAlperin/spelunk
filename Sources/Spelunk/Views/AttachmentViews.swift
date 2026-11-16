@@ -29,7 +29,7 @@ struct AttachmentCard: View {
         let running = review.attachmentsRunning.contains(attachment.key)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: attachment.isClaude ? "sparkles" : "paperclip").font(.caption).foregroundStyle(attachment.isClaude ? .purple : .secondary)
+                Image(systemName: attachment.isClaude ? "sparkles" : "paperclip").font(.caption).foregroundStyle(attachment.isClaude ? Tint.claude : .secondary)
                 Text(attachment.rule.title).font(.callout.weight(.semibold)).lineLimit(1)
                     .onTapGesture { expanded.toggle() }
                 Spacer(minLength: 4)
@@ -86,7 +86,7 @@ struct AttachmentCard: View {
     }
 
     @ViewBuilder func content(_ r: AttachmentResult) -> some View {
-        if let e = r.error { Text(e).font(.caption).foregroundStyle(.red) }
+        if let e = r.error { Text(e).font(.caption).foregroundStyle(Tint.negative) }
         ForEach(r.files, id: \.self) { f in AttachmentFileView(path: f) }
         if let p = r.payload { PayloadView(ws: ws, review: review, hunk: hunk, payload: p) }
         if let m = r.markdown, !m.isEmpty { CitedText(text: m) { ws.openCitation($0) } }
@@ -146,7 +146,7 @@ struct PayloadView: View {
     }
 
     func finding(_ f: AttachmentPayload.Finding) -> some View {
-        let color: Color = f.severity == "risk" ? .red : f.severity == "warn" ? .orange : .secondary
+        let color: Color = f.severity == "risk" ? Tint.negative : f.severity == "warn" ? Tint.caution : .secondary
         return Button {
             if let p = f.path { ws.openCitation(p + ":" + String(f.line ?? 1)) }
         } label: {

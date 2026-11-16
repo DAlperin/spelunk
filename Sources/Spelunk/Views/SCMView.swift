@@ -38,7 +38,7 @@ struct ChangeGraphView: View {
         VStack(alignment: .leading, spacing: 0) {
             if scm.kind == .jj { workingCopyBox }
             if let e = scm.lastError {
-                Text(e).font(.caption).foregroundStyle(.red).textSelection(.enabled).lineLimit(4)
+                Text(e).font(.caption).foregroundStyle(Tint.negative).textSelection(.enabled).lineLimit(4)
                     .padding(.horizontal, 10).padding(.vertical, 4)
             } else if let o = scm.lastOutput {
                 Text(o).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -106,8 +106,8 @@ struct ChangeGraphView: View {
             HStack {
                 Text("Working copy").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 if let wc = scm.workingCopy {
-                    Text(wc.changeId).font(.caption.monospaced()).foregroundStyle(.purple)
-                    if wc.hasConflict { Text("conflict").font(.caption2).foregroundStyle(.red) }
+                    Text(wc.changeId).font(.caption.monospaced()).foregroundStyle(Tint.changeID)
+                    if wc.hasConflict { Text("conflict").font(.caption2).foregroundStyle(Tint.negative) }
                 }
                 Spacer()
                 Text(verbatim: "\(scm.workingCopyFiles.count) files").font(.caption).foregroundStyle(.secondary)
@@ -214,13 +214,13 @@ struct ChangeRow: View {
                 HStack(spacing: 4) {
                     Text(kind == .jj ? change.changeId : change.commitId)
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(change.isImmutable ? Color.secondary : Color.purple)
+                        .foregroundStyle(change.isImmutable ? Color.secondary : Tint.changeID)
                     ForEach(change.bookmarks.prefix(3), id: \.self) { b in
                         Text(b).font(.system(size: 9, weight: .medium)).lineLimit(1)
                             .padding(.horizontal, 4).padding(.vertical, 1)
-                            .background(Color.blue.opacity(0.15), in: Capsule()).foregroundStyle(.blue)
+                            .background(Tint.info.opacity(0.15), in: Capsule()).foregroundStyle(Tint.info)
                     }
-                    if change.hasConflict { Text("conflict").font(.system(size: 9, weight: .bold)).foregroundStyle(.red) }
+                    if change.hasConflict { Text("conflict").font(.system(size: 9, weight: .bold)).foregroundStyle(Tint.negative) }
                     if change.isEmpty { Text("empty").font(.system(size: 9)).foregroundStyle(.secondary) }
                     Spacer(minLength: 0)
                     Text(change.ago.replacingOccurrences(of: " ago", with: "")).font(.system(size: 9)).foregroundStyle(.tertiary).lineLimit(1)
@@ -254,10 +254,10 @@ struct FileStatusRow: View {
 
     var color: Color {
         switch file.status {
-        case "A": .green
-        case "D": .red
-        case "R", "C": .blue
-        default: .orange
+        case "A": Tint.positive
+        case "D": Tint.negative
+        case "R", "C": Tint.info
+        default: Tint.caution
         }
     }
 }
@@ -284,7 +284,7 @@ struct PullRequestListView: View {
             }.padding(.horizontal, 8)
             if let r = ws.github.repo { Text(r).font(.caption).foregroundStyle(.secondary) }
             if loading { ProgressView().controlSize(.small) }
-            if let e = error { Text(e).font(.caption).foregroundStyle(.red).padding(.horizontal, 8) }
+            if let e = error { Text(e).font(.caption).foregroundStyle(Tint.negative).padding(.horizontal, 8) }
             List(prs) { pr in
                 Button { ws.startReview(.githubPR(pr.number)) } label: { PRRow(pr: pr, checks: checks[pr.number]) }.buttonStyle(.plain)
                     .contextMenu {
@@ -338,9 +338,9 @@ struct PRRow: View {
                 if pr.isDraft { Text("draft").font(.system(size: 9)).foregroundStyle(.secondary) }
                 Spacer()
                 switch checks {
-                case "SUCCESS": Image(systemName: "checkmark.circle.fill").font(.caption2).foregroundStyle(.green).help("Checks passed")
-                case "FAILURE", "ERROR": Image(systemName: "xmark.circle.fill").font(.caption2).foregroundStyle(.red).help("Checks failing")
-                case "PENDING", "EXPECTED": Image(systemName: "clock").font(.caption2).foregroundStyle(.orange).help("Checks running")
+                case "SUCCESS": Image(systemName: "checkmark.circle.fill").font(.caption2).foregroundStyle(Tint.positive).help("Checks passed")
+                case "FAILURE", "ERROR": Image(systemName: "xmark.circle.fill").font(.caption2).foregroundStyle(Tint.negative).help("Checks failing")
+                case "PENDING", "EXPECTED": Image(systemName: "clock").font(.caption2).foregroundStyle(Tint.caution).help("Checks running")
                 default: EmptyView()
                 }
                 Text(verbatim: "+\(pr.additions) −\(pr.deletions)").font(.caption2.monospaced()).foregroundStyle(.secondary)
@@ -350,7 +350,7 @@ struct PRRow: View {
                 Text(pr.author?.login ?? "").font(.caption2).foregroundStyle(.secondary)
                 if let d = pr.reviewDecision {
                     Text(d.replacingOccurrences(of: "_", with: " ").lowercased()).font(.caption2)
-                        .foregroundStyle(d == "APPROVED" ? .green : d == "CHANGES_REQUESTED" ? .red : .secondary)
+                        .foregroundStyle(d == "APPROVED" ? Tint.positive : d == "CHANGES_REQUESTED" ? Tint.negative : .secondary)
                 }
             }
         }
@@ -411,7 +411,7 @@ struct GraphLanes: View {
             let r: CGFloat = workingCopy ? 4.5 : 3.5
             let dot = Path(ellipseIn: CGRect(x: nx - r, y: y0 - r, width: r * 2, height: r * 2))
             if workingCopy {
-                ctx.fill(dot, with: .color(.green))
+                ctx.fill(dot, with: .color(Tint.positive))
             } else if immutable {
                 ctx.fill(Path(CGRect(x: nx - 3, y: y0 - 3, width: 6, height: 6)).applying(
                     CGAffineTransform(translationX: nx, y: y0).rotated(by: .pi / 4).translatedBy(x: -nx, y: -y0)), with: .color(.secondary))

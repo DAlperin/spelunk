@@ -56,7 +56,7 @@ struct FreshnessLine: View {
         VStack(alignment: .leading, spacing: 5) {
             if let notice {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "exclamationmark.arrow.triangle.2.circlepath").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.arrow.triangle.2.circlepath").foregroundStyle(Tint.caution)
                     Text(verbatim: notice).font(.caption).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     if review.freshness == .gone {
@@ -66,7 +66,7 @@ struct FreshnessLine: View {
                     }
                 }
                 .padding(7)
-                .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
+                .background(Tint.caution.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
             }
             if review.workingCopyRelation == "@" {
                 HStack(spacing: 4) {
@@ -125,7 +125,7 @@ struct MoveNotice: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange)
+            Image(systemName: "arrow.triangle.branch").foregroundStyle(Tint.caution)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: "@ moved at \(move.at.formatted(date: .omitted, time: .shortened))").font(.caption.weight(.semibold))
                 let showingPrevious = move.previousIsParent && ws.workingReview?.showsParent == true
@@ -145,7 +145,7 @@ struct MoveNotice: View {
                 .buttonStyle(.borderless).font(.caption).help("Dismiss")
         }
         .padding(7)
-        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
+        .background(Tint.caution.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
     }
 }
 
@@ -196,7 +196,7 @@ struct ChangesView: View {
             } else {
                 HStack(spacing: 6) {
                     if let id = review.changeID {
-                        Text(verbatim: (review.showsParent ? "@- " : review.tracksWorkingCopy ? "@ " : "") + id).font(.caption.monospaced()).foregroundStyle(.purple)
+                        Text(verbatim: (review.showsParent ? "@- " : review.tracksWorkingCopy ? "@ " : "") + id).font(.caption.monospaced()).foregroundStyle(Tint.changeID)
                     }
                     if !review.files.isEmpty {
                         Text(verbatim: "· \(review.files.count) files · +\(review.addedCount) −\(review.removedCount)")
@@ -204,7 +204,7 @@ struct ChangesView: View {
                     }
                     Spacer()
                     if review.follows {
-                        HStack(spacing: 3) { Circle().fill(.green).frame(width: 6, height: 6); Text("following @") }
+                        HStack(spacing: 3) { Circle().fill(Tint.positive).frame(width: 6, height: 6); Text("following @") }
                             .font(.caption).foregroundStyle(.secondary).help("Reloads as files change on disk and as @ moves")
                     } else {
                         CheckoutMenu(ws: ws, review: review).controlSize(.small)
@@ -224,15 +224,15 @@ struct ChangesView: View {
                         if let pr = review.pullRequest { ChecksSummary(checks: pr.checks) }
                         Spacer()
                         if review.linkedInSync == false {
-                            Text("local ahead of push").font(.caption).foregroundStyle(.orange)
+                            Text("local ahead of push").font(.caption).foregroundStyle(Tint.caution)
                                 .help("The pull request's comments anchor to the pushed head; lines may not match until you push.")
                         }
                         Button("Conversation") { ws.inspectorPane = .conversation; ws.showInspector = true }.buttonStyle(.link).font(.caption)
                     }
                     .padding(6)
-                    .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                    .background(Tint.positive.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
                 }
-                if let e = review.githubError { Text(e).font(.caption).foregroundStyle(.red).lineLimit(2) }
+                if let e = review.githubError { Text(e).font(.caption).foregroundStyle(Tint.negative).lineLimit(2) }
             }
             if !review.rangeCommits.isEmpty { CommitStepper(review: review) }
             if !review.files.isEmpty {
@@ -248,7 +248,7 @@ struct ChangesView: View {
                     if let pr = review.pullRequest {
                         let open = pr.threads.filter { !$0.isResolved }.count
                         if open > 0 {
-                            Text(verbatim: "● \(open) unresolved").font(.caption).foregroundStyle(.orange).lineLimit(1).fixedSize()
+                            Text(verbatim: "● \(open) unresolved").font(.caption).foregroundStyle(Tint.caution).lineLimit(1).fixedSize()
                         }
                     }
                     Spacer()
@@ -260,7 +260,7 @@ struct ChangesView: View {
                 .pickerStyle(.segmented).labelsHidden().controlSize(.small)
             }
             if !review.ruleErrors.isEmpty {
-                Label(review.ruleErrors.count == 1 ? "1 rule error" : "\(review.ruleErrors.count) rule errors", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
+                Label(review.ruleErrors.count == 1 ? "1 rule error" : "\(review.ruleErrors.count) rule errors", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Tint.negative)
                     .onTapGesture { RulesFiles.openUserRules() }
                     .help(review.ruleErrors.joined(separator: "\n"))
             }
@@ -273,7 +273,7 @@ struct ChangesView: View {
                     ProgressView().controlSize(.mini)
                     Text(review.triaging ? (review.triageState ?? "Triaging") : (review.classifyState ?? "")).lineLimit(1)
                 }
-                .font(.caption).foregroundStyle(.purple)
+                .font(.caption).foregroundStyle(Tint.claude)
             }
         }
         .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 8)
@@ -284,7 +284,7 @@ struct ChangesView: View {
             Text(verbatim: "#" + String(pr.number)).font(.callout.monospaced().weight(.semibold)).fixedSize()
             Text(pr.isDraft ? "Draft" : pr.state.capitalized).font(.caption2.weight(.semibold)).fixedSize()
                 .padding(.horizontal, 5).padding(.vertical, 1)
-                .background((pr.state == "OPEN" ? Color.green : Color.purple).opacity(0.18), in: Capsule())
+                .background((pr.state == "OPEN" ? Tint.positive : Tint.merged).opacity(0.18), in: Capsule())
             ChecksSummary(checks: pr.checks).fixedSize()
             Spacer(minLength: 4)
             // Labels give way to icons as the sidebar narrows; nothing wraps.
@@ -310,7 +310,7 @@ struct ChangesView: View {
             if let d = pr.reviewDecision {
                 Text("·")
                 Text(d == "REVIEW_REQUIRED" ? "review required" : d.replacingOccurrences(of: "_", with: " ").lowercased())
-                    .foregroundStyle(d == "APPROVED" ? .green : d == "CHANGES_REQUESTED" ? .red : .secondary)
+                    .foregroundStyle(d == "APPROVED" ? Tint.positive : d == "CHANGES_REQUESTED" ? Tint.negative : .secondary)
             }
         }
         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -321,7 +321,7 @@ struct ChangesView: View {
                 Text(verbatim: "local review of \(b)").lineLimit(1).truncationMode(.middle)
                 if let sync = review.linkedInSync {
                     Text("·")
-                    Text(sync ? "matches pushed head" : "local ahead of push").foregroundStyle(sync ? .green : .orange)
+                    Text(sync ? "matches pushed head" : "local ahead of push").foregroundStyle(sync ? Tint.positive : Tint.caution)
                         .help(sync ? "" : "Comments anchor to the pushed head; lines may not match until you push.")
                 }
             }
@@ -351,7 +351,7 @@ struct ChangesView: View {
                     if review.grouping { ProgressView().controlSize(.mini) }
                     Text(review.groupState ?? "").lineLimit(1).truncationMode(.tail)
                 }
-                .font(.caption).foregroundStyle(.purple).selectionDisabled()
+                .font(.caption).foregroundStyle(Tint.claude).selectionDisabled()
             }
             ForEach(review.tierSections) { section in
                 let hs = section.hunks
@@ -459,7 +459,7 @@ struct GroupRow: View {
                 Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).rotationEffect(.degrees(open ? 90 : 0))
                     .foregroundStyle(.secondary).frame(width: 10)
                 Image(systemName: group.glyph).font(.system(size: 11))
-                    .foregroundStyle(group.kind == .claude ? Color.purple : group.kind == .removes ? .red : group.kind == .adds ? .green : .secondary)
+                    .foregroundStyle(group.kind == .claude ? Tint.claude : group.kind == .removes ? Tint.negative : group.kind == .adds ? Tint.positive : .secondary)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(group.title).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
                     Text(verbatim: "\(hunks.count) hunks · \(Set(hunks.map(\.path)).count) files" + (group.rationale.map { " · " + $0 } ?? ""))
@@ -483,7 +483,7 @@ struct GroupHeader: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: group.glyph).font(.system(size: 9))
-                .foregroundStyle(group.kind == .claude ? Color.purple : group.kind == .removes ? .red : group.kind == .adds ? .green : .secondary)
+                .foregroundStyle(group.kind == .claude ? Tint.claude : group.kind == .removes ? Tint.negative : group.kind == .adds ? Tint.positive : .secondary)
             Text(group.title).lineLimit(1).truncationMode(.tail).help(group.rationale ?? group.title)
             Spacer(minLength: 4)
             Text(verbatim: "\(hunks.filter(review.isViewed).count)/\(hunks.count) · \(Set(hunks.map(\.path)).count) files")
@@ -529,7 +529,7 @@ struct ChecksSummary: View {
         let failed = checks.filter(\.isFailure).count, pending = checks.filter(\.isPending).count
         Button { show.toggle() } label: {
             HStack(spacing: 3) {
-                Circle().fill(failed > 0 ? Color.red : pending > 0 ? .orange : .green).frame(width: 6, height: 6)
+                Circle().fill(failed > 0 ? Tint.negative : pending > 0 ? Tint.caution : Tint.positive).frame(width: 6, height: 6)
                 Text(verbatim: failed > 0 ? "\(failed) failing" : pending > 0 ? "\(pending) pending" : "\(checks.count) checks")
             }
             .font(.caption).foregroundStyle(.secondary)
@@ -595,7 +595,7 @@ struct ImportantHunkRow: View {
         let viewed = review.isViewed(hunk)
         HStack(alignment: .top, spacing: 6) {
             Image(systemName: viewed ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(viewed ? .green : .secondary).font(.callout)
+                .foregroundStyle(viewed ? Tint.positive : .secondary).font(.callout)
                 .onTapGesture { review.toggleViewed(hunk) }
                 .help("Mark viewed (V)")
             VStack(alignment: .leading, spacing: 2) {
@@ -627,12 +627,12 @@ struct ImportantHunkRow: View {
         if !threads.isEmpty {
             let open = threads.filter { !$0.isResolved }.count
             Label(String(threads.count), systemImage: "text.bubble").labelStyle(.titleAndIcon)
-                .font(.caption2).foregroundStyle(open > 0 ? .orange : .secondary)
+                .font(.caption2).foregroundStyle(open > 0 ? Tint.caution : .secondary)
         }
-        if !review.pending(for: hunk).isEmpty { Image(systemName: "pencil.circle.fill").font(.caption2).foregroundStyle(.blue) }
+        if !review.pending(for: hunk).isEmpty { Image(systemName: "pencil.circle.fill").font(.caption2).foregroundStyle(Tint.info) }
         if !review.attachments(for: hunk).isEmpty { Image(systemName: "paperclip").font(.caption2).foregroundStyle(.secondary).help("Has attachments") }
         if let t = review.triage(of: hunk) {
-            Image(systemName: t.isQuick ? "sparkle" : "sparkles").font(.caption2).foregroundStyle(.purple)
+            Image(systemName: t.isQuick ? "sparkle" : "sparkles").font(.caption2).foregroundStyle(Tint.claude)
                 .help(t.isQuick ? "Classified by the quick pass" : "Triaged by Claude")
         }
     }
@@ -691,7 +691,7 @@ struct LowSignalRow: View {
         let viewed = review.isViewed(hunk)
         HStack(spacing: 6) {
             Image(systemName: viewed ? "checkmark.circle.fill" : "circle").font(.caption)
-                .foregroundStyle(viewed ? .green : .secondary)
+                .foregroundStyle(viewed ? Tint.positive : .secondary)
                 .onTapGesture { review.toggleViewed(hunk) }
             Text(review.analyses[hunk.id]?.enclosing ?? hunk.path.lastPathComponent).font(.caption.monospaced()).lineLimit(1)
             Text(review.reasons(of: hunk).first ?? "").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -714,7 +714,7 @@ struct HeadIntelButton: View {
         } else if let h = review.headIntel {
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 HStack(spacing: 3) {
-                    Circle().fill(h.server.status == .ready ? Color.green : h.server.status.isUsable ? .yellow : .gray).frame(width: 6, height: 6)
+                    Circle().fill(h.server.status == .ready ? Tint.positive : h.server.status.isUsable ? Tint.caution : .gray).frame(width: 6, height: 6)
                     if !compact { Text(h.server.status == .ready ? "head indexed" : "indexing head").font(.caption).foregroundStyle(.secondary) }
                 }
                 .help("This review head's own rust-analyzer: \(h.server.status.label). Symbols in the review's files are answered about its own code.")

@@ -263,9 +263,9 @@ struct StepBadges: View {
             ForEach(steps.prefix(6), id: \.self) { n in
                 Text(verbatim: String(n)).font(.system(size: 8.5, weight: .bold))
                     .frame(width: 14, height: 14)
-                    .background(Circle().fill(n == current ? Color.purple : .clear))
-                    .overlay(Circle().strokeBorder(Color.purple, lineWidth: 1))
-                    .foregroundStyle(n == current ? .white : .purple)
+                    .background(Circle().fill(n == current ? Tint.path : .clear))
+                    .overlay(Circle().strokeBorder(Tint.path, lineWidth: 1))
+                    .foregroundStyle(n == current ? .white : Tint.path)
             }
         }
     }
@@ -464,7 +464,7 @@ private struct MatchRow: View {
         let end = max(col, min(col + match.length, ns.length))
         var out = AttributedString(lead + ns.substring(with: NSRange(location: start, length: max(0, col - start))))
         var hit = AttributedString(ns.substring(with: NSRange(location: col, length: end - col)))
-        hit.backgroundColor = Color.yellow.opacity(0.35)
+        hit.backgroundColor = Tint.caution.opacity(0.35)
         hit.inlinePresentationIntent = .stronglyEmphasized
         out += hit
         out += AttributedString(ns.substring(from: end))

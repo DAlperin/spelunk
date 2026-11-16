@@ -28,7 +28,7 @@ struct RuleWriterSheet: View {
             HStack {
                 Button(draft.isEmpty ? "Draft Rule" : "Redraft", action: generate).disabled(description.isEmpty || working)
                 if working { ProgressView().controlSize(.small) }
-                if let error { Text(error).font(.caption).foregroundStyle(.red).lineLimit(2) }
+                if let error { Text(error).font(.caption).foregroundStyle(Tint.negative).lineLimit(2) }
                 Spacer()
             }
             TextEditor(text: $draft)
@@ -39,9 +39,9 @@ struct RuleWriterSheet: View {
             if !draft.isEmpty {
                 if p.errors.isEmpty {
                     Text(verbatim: "Parses: \(p.rules.count) rules, \(p.attachments.count) attachments" + (p.disabled.isEmpty ? "" : ", disables \(p.disabled.count)"))
-                        .font(.caption).foregroundStyle(.green)
+                        .font(.caption).foregroundStyle(Tint.positive)
                 } else {
-                    Text(p.errors.joined(separator: "\n")).font(.caption).foregroundStyle(.red)
+                    Text(p.errors.joined(separator: "\n")).font(.caption).foregroundStyle(Tint.negative)
                 }
             }
             HStack {

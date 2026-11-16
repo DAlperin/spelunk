@@ -23,13 +23,13 @@ struct LanguagesSettings: View {
                 }
                 ForEach(grammars, id: \.spec.name) { g in
                     HStack(alignment: .firstTextBaseline) {
-                        Circle().fill(g.language != nil && g.error == nil ? Color.green : Color.orange).frame(width: 7, height: 7)
+                        Circle().fill(g.language != nil && g.error == nil ? Tint.positive : Tint.caution).frame(width: 7, height: 7)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text(g.spec.displayName).fontWeight(.medium)
                                 Text(g.spec.extensions.map { ".\($0)" }.joined(separator: " ")).font(.caption.monospaced()).foregroundStyle(.secondary)
                             }
-                            Text(statusLine(g)).font(.caption).foregroundStyle(g.error == nil ? Color.secondary : Color.orange)
+                            Text(statusLine(g)).font(.caption).foregroundStyle(g.error == nil ? Color.secondary : Tint.caution)
                         }
                         Spacer()
                         Menu("Edit") {

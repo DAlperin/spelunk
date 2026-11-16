@@ -359,12 +359,12 @@ struct EditorColumn: View {
                 if ws.reviewing && ws.diffMode == .split, let old = ws.splitDocument, old.path == (ws.review?.files.first { $0.newPath == doc.path }?.oldPath ?? doc.path) {
                     HStack(spacing: 0) {
                         VStack(spacing: 0) {
-                            SplitPaneHeader(title: "Before", color: .red)
+                            SplitPaneHeader(title: "Before", color: Tint.negative)
                             CodeView(ws: ws, document: old, secondary: true).id("split-" + old.id.uuidString)
                         }
                         Divider()
                         VStack(spacing: 0) {
-                            SplitPaneHeader(title: "After", color: .green)
+                            SplitPaneHeader(title: "After", color: Tint.positive)
                             CodeView(ws: ws, document: doc)
                         }
                     }
@@ -455,13 +455,13 @@ struct VersionChip: View {
         let label = HStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 10))
             Text(verbatim: info.title)
-            if let n = info.notReviewed { Text(verbatim: "· " + n).foregroundStyle(.orange) }
+            if let n = info.notReviewed { Text(verbatim: "· " + n).foregroundStyle(Tint.caution) }
         }
         .font(.system(size: 11, weight: .medium))
         .foregroundStyle(tint)
         .padding(.horizontal, 7).padding(.vertical, 2)
         .background(tint.opacity(0.12), in: Capsule())
-        .overlay(Capsule().strokeBorder(info.notReviewed != nil ? Color.orange.opacity(0.6) : .clear))
+        .overlay(Capsule().strokeBorder(info.notReviewed != nil ? Tint.caution.opacity(0.6) : .clear))
         Group {
             if info.alternatives.isEmpty {
                 label
@@ -492,9 +492,9 @@ struct VersionChip: View {
     private var tint: Color {
         switch info.kind {
         case .workingCopy: .secondary
-        case .after: .green
-        case .before: .red
-        case .other: .purple
+        case .after: Tint.positive
+        case .before: Tint.negative
+        case .other: Tint.changeID
         }
     }
 }
@@ -543,7 +543,7 @@ struct StatusBar: View {
                 FoldMenu(ws: ws, document: d)
                 if d.language == .rust {
                     if d.syntax.errorCount > 0 {
-                        Label("Partial structure", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                        Label("Partial structure", systemImage: "exclamationmark.triangle").foregroundStyle(Tint.caution)
                             .help("tree-sitter recovered from \(d.syntax.errorCount) syntax errors")
                     }
                     let tests = d.syntax.testLineRanges.count
@@ -553,7 +553,7 @@ struct StatusBar: View {
             if vim {
                 Text(ws.vimStatus ?? "NORMAL").font(.system(size: 10, weight: .bold, design: .monospaced))
                     .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background((ws.vimStatus ?? "").hasPrefix("VISUAL") ? Color.orange.opacity(0.25) : Color.accentColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
+                    .background((ws.vimStatus ?? "").hasPrefix("VISUAL") ? Tint.caution.opacity(0.25) : Color.accentColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
                     .fixedSize()
                     .help("Vim navigation: ]h [h hunks, ]u next unviewed, space v viewed, space c comment, ]t [t threads, gd definition, K hover, Ctrl-o back")
             }
@@ -570,7 +570,7 @@ struct StatusBar: View {
                         if running > 0 { ProgressView().controlSize(.mini) } else { Image(systemName: "sparkles") }
                         Text(verbatim: running > 0 ? "Claude: \(running) running" + (unseen > 0 ? ", \(unseen) new" : "") : "Claude: \(unseen) new")
                     }
-                    .foregroundStyle(.purple)
+                    .foregroundStyle(Tint.claude)
                 }
                 .buttonStyle(.plain).fixedSize()
                 .help(ws.runningJobs.map(\.question).joined(separator: "\n"))
@@ -633,12 +633,12 @@ struct StatusIndicators: View {
             .popover(isPresented: $showIndex, arrowEdge: .top) { IndexPopover(ws: ws) }
             if let d = ws.document, let tree = ws.intelTree(for: d) {
                 Text(verbatim: "answers from the " + tree)
-                    .foregroundStyle(tree == "working copy" ? Color.orange : .secondary)
+                    .foregroundStyle(tree == "working copy" ? Tint.caution : .secondary)
                     .help(tree == "working copy"
                           ? "This file is not the working copy, but definitions, references and hover come from the working copy's code at the matching place. Index the review head (in the Review tab's header) for answers about this version."
                           : "Definitions, references and hover come from a language server running on this review's own code.")
             }
-            if let r = ws.removedLineAtCaret { Text(verbatim: "Removed line \(r)").foregroundStyle(.red) }
+            if let r = ws.removedLineAtCaret { Text(verbatim: "Removed line \(r)").foregroundStyle(Tint.negative) }
             else if let c = ws.cursor { Text(verbatim: "Line \(c.line + 1)").foregroundStyle(.secondary) }
         }
     }
@@ -652,9 +652,9 @@ struct StatusIndicators: View {
             let errs = ws.clippy.diagnostics.filter { $0.level == .error }.count
             let warns = ws.clippy.diagnostics.count - errs
             Label("\(errs) \(warns)", systemImage: errs > 0 ? "xmark.octagon" : "exclamationmark.triangle")
-                .foregroundStyle(errs > 0 ? .red : .secondary)
+                .foregroundStyle(errs > 0 ? Tint.negative : .secondary)
                 .help("cargo clippy: \(errs) errors, \(warns) warnings")
-        case .failed(let e): Text("clippy failed").foregroundStyle(.red).help(e)
+        case .failed(let e): Text("clippy failed").foregroundStyle(Tint.negative).help(e)
         }
     }
 
@@ -671,10 +671,10 @@ struct StatusIndicators: View {
 
     var raColor: Color {
         switch ws.activeServer.status {
-        case .ready: .green
-        case .indexing, .starting: .yellow
+        case .ready: Tint.positive
+        case .indexing, .starting: Tint.caution
         case .off: .gray
-        case .failed: .red
+        case .failed: Tint.negative
         }
     }
 }
@@ -690,7 +690,7 @@ struct IndexPopover: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Divider()
             ForEach(ws.servers, id: \.spec.name) { srv in
-                row("\(srv.spec.name) (LSP)", srv.status.label, color: srv.status == .ready ? .green : (srv.status.isUsable ? .yellow : (srv.status == .off ? .gray : .red))) {
+                row("\(srv.spec.name) (LSP)", srv.status.label, color: srv.status == .ready ? Tint.positive : (srv.status.isUsable ? Tint.caution : (srv.status == .off ? .gray : Tint.negative))) {
                     if let b = srv.binaryPath { Text(b).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
                     HStack {
                         Button(srv.status == .off ? "Start" : "Restart") { srv.restart() }
@@ -699,7 +699,7 @@ struct IndexPopover: View {
                 }
             }
             Divider()
-            row("SCIP index", scipLabel, color: ws.scip.index == nil ? .gray : (ws.scip.uncoveredFiles.isEmpty ? .green : .yellow)) {
+            row("SCIP index", scipLabel, color: ws.scip.index == nil ? .gray : (ws.scip.uncoveredFiles.isEmpty ? Tint.positive : Tint.caution)) {
                 if let m = ws.scip.meta {
                     Text(verbatim: "Generated \(m.generatedAt.formatted(date: .abbreviated, time: .shortened)) at \(m.revision) · \(m.tool)")
                         .font(.caption).foregroundStyle(.secondary)
@@ -728,11 +728,11 @@ struct IndexPopover: View {
                 }
             }
             Divider()
-            row("tree-sitter", "Rust grammar 0.24 · always on", color: .green) {
+            row("tree-sitter", "Rust grammar 0.24 · always on", color: Tint.positive) {
                 Text("Highlighting, outline, enclosing items, test regions, change classification.").font(.caption).foregroundStyle(.secondary)
             }
             Divider()
-            row("Static analysis", clippyLabel, color: ws.clippy.diagnostics.isEmpty ? .gray : .yellow) {
+            row("Static analysis", clippyLabel, color: ws.clippy.diagnostics.isEmpty ? .gray : Tint.caution) {
                 HStack {
                     TextField("scope", text: Binding(get: { ws.clippy.scope }, set: {
                         ws.clippy.scope = $0; UserDefaults.standard.set($0, forKey: "clippyScope")
@@ -741,7 +741,7 @@ struct IndexPopover: View {
                 }
             }
             Divider()
-            row("Claude", Claude.binary == nil ? "claude CLI not found" : "claude CLI · questions \(Claude.model(for: .ask)), traces \(Claude.model(for: .trace)), triage \(Claude.model(for: .triage))", color: Claude.binary == nil ? .red : .purple) {
+            row("Claude", Claude.binary == nil ? "claude CLI not found" : "claude CLI · questions \(Claude.model(for: .ask)), traces \(Claude.model(for: .trace)), triage \(Claude.model(for: .triage))", color: Claude.binary == nil ? Tint.negative : Tint.claude) {
                 Text("Questions, generated traces and review triage. Read-only tools (Read, Grep, Glob), rooted at the repository.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -801,7 +801,7 @@ struct HunkStrip: View {
                     .frame(maxWidth: 320, alignment: .leading).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 Text(verbatim: sizeText).font(.callout.monospaced()).foregroundStyle(.secondary).fixedSize()
                 if let t = review.triage(of: hunk) {
-                    Image(systemName: t.isQuick ? "sparkle" : "sparkles").font(.caption).foregroundStyle(.purple)
+                    Image(systemName: t.isQuick ? "sparkle" : "sparkles").font(.caption).foregroundStyle(Tint.claude)
                 }
                 Text(review.summary(of: hunk)).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail).help(ruleHelp)
                     .onTapGesture { ws.showHunkContext() }
@@ -817,7 +817,7 @@ struct HunkStrip: View {
                 Button { review.toggleViewed(hunk); if review.isViewed(hunk) { ReviewNav.nextImportant(ws) } } label: {
                     HStack(spacing: 4) {
                         Image(systemName: review.isViewed(hunk) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(review.isViewed(hunk) ? .green : .secondary)
+                            .foregroundStyle(review.isViewed(hunk) ? Tint.positive : .secondary)
                         Text("Viewed")
                         KeyCap("V")
                     }
@@ -893,7 +893,7 @@ struct TraceStepBanner: View {
         let step = trace.steps[index]
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").foregroundStyle(.purple)
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").foregroundStyle(Tint.path)
                 Text(trace.title).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.tail)
                     .help(trace.title)
                 Spacer(minLength: 4)
@@ -909,20 +909,20 @@ struct TraceStepBanner: View {
                 .fixedSize()
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: String(index + 1)).font(.callout.weight(.bold)).foregroundStyle(.purple)
+                Text(verbatim: String(index + 1)).font(.callout.weight(.bold)).foregroundStyle(Tint.path)
                 if step.note.isEmpty {
                     Text(step.title).font(.callout.monospaced())
                     Button("Add a note") { ws.inspectorPane = .paths; ws.editingStepID = step.id }.buttonStyle(.link).font(.caption)
                 } else {
                     Text(step.note).font(.callout).lineLimit(3).help(step.note)
                 }
-                if !step.verified { Label("unverified location", systemImage: "questionmark.circle").font(.caption).foregroundStyle(.orange) }
+                if !step.verified { Label("unverified location", systemImage: "questionmark.circle").font(.caption).foregroundStyle(Tint.caution) }
             }
         }
         .buttonStyle(.plain)
         .font(.caption)
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Color.purple.opacity(0.08))
+        .background(Tint.path.opacity(0.08))
     }
 }
 

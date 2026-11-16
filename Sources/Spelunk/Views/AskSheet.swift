@@ -90,7 +90,7 @@ struct ClaudeJobCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: job.kind == .trace ? "point.topleft.down.to.point.bottomright.curvepath" : "sparkles")
-                    .font(.caption).foregroundStyle(.purple)
+                    .font(.caption).foregroundStyle(Tint.claude)
                 Text(job.question).font(.callout.weight(.semibold)).lineLimit(expanded ? 4 : 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -121,7 +121,7 @@ struct ClaudeJobCard: View {
             if job.running {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text(job.status).font(.caption).foregroundStyle(.purple).lineLimit(1).truncationMode(.tail)
+                    Text(job.status).font(.caption).foregroundStyle(Tint.claude).lineLimit(1).truncationMode(.tail)
                     Spacer()
                     TimelineView(.periodic(from: job.started, by: 1)) { ctx in
                         Text(verbatim: "\(Int(ctx.date.timeIntervalSince(job.started)))s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -129,7 +129,7 @@ struct ClaudeJobCard: View {
                 }
             }
             if expanded {
-                if let e = job.error { Text(e).foregroundStyle(.red).font(.caption) }
+                if let e = job.error { Text(e).foregroundStyle(Tint.negative).font(.caption) }
                 if job.kind == .trace {
                     if job.traceID != nil {
                         HStack {
@@ -153,7 +153,7 @@ struct ClaudeJobCard: View {
         }
         .padding(10)
         .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(job.running ? Color.purple.opacity(0.35) : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(job.running ? Tint.claude.opacity(0.35) : Color.clear))
     }
 }
 

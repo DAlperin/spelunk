@@ -25,7 +25,7 @@ struct InlineBlockView: View {
 
 struct Avatar: View {
     let login: String
-    var color: Color = .orange
+    var color: Color = Tint.caution
     var body: some View {
         Text(String(login.prefix(2)).uppercased()).font(.system(size: 9, weight: .bold))
             .frame(width: 22, height: 22)
@@ -67,7 +67,7 @@ struct InlineThread: View {
             }
             .buttonStyle(.plain)
         } else {
-            BlockCard(accent: thread.isResolved ? .secondary : .orange) {
+            BlockCard(accent: thread.isResolved ? .secondary : Tint.caution) {
                 ForEach(thread.comments) { c in
                     HStack(alignment: .top, spacing: 8) {
                         Avatar(login: c.author)
@@ -78,8 +78,8 @@ struct InlineThread: View {
                                 if c.id == thread.comments.first?.id {
                                     Text(thread.isResolved ? "resolved" : thread.isOutdated ? "outdated" : "unresolved").font(.system(size: 9, weight: .semibold))
                                         .padding(.horizontal, 5).padding(.vertical, 1)
-                                        .background((thread.isResolved ? Color.secondary : .orange).opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
-                                        .foregroundStyle(thread.isResolved ? Color.secondary : .orange)
+                                        .background((thread.isResolved ? Color.secondary : Tint.caution).opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
+                                        .foregroundStyle(thread.isResolved ? Color.secondary : Tint.caution)
                                 }
                             }
                             Text(LocalizedStringKey(c.body)).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
@@ -94,7 +94,7 @@ struct InlineThread: View {
                     if busy { ProgressView().controlSize(.mini) }
                 }
                 .controlSize(.small)
-                if let error { Text(error).font(.caption).foregroundStyle(.red) }
+                if let error { Text(error).font(.caption).foregroundStyle(Tint.negative) }
             }
         }
     }
@@ -133,9 +133,9 @@ struct InlinePending: View {
     let ws: Workspace
     let comment: PendingComment
     var body: some View {
-        BlockCard(accent: .blue) {
+        BlockCard(accent: Tint.info) {
             HStack(alignment: .top, spacing: 8) {
-                Avatar(login: ws.github.login ?? "you", color: .blue)
+                Avatar(login: ws.github.login ?? "you", color: Tint.info)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text("You").font(.callout.weight(.semibold))
@@ -167,11 +167,11 @@ struct InlineComposer: View {
         if let d = ws.commentDraft {
             BlockCard(accent: .accentColor) {
                 HStack(spacing: 8) {
-                    Avatar(login: ws.github.login ?? "you", color: .blue)
+                    Avatar(login: ws.github.login ?? "you", color: Tint.info)
                     Text("You").font(.callout.weight(.semibold))
                     Text(verbatim: "draft · line \(d.line)").font(.caption).foregroundStyle(.secondary)
                     if !(ws.review?.isCommentable(path: d.path, line: d.line, side: d.side) ?? true) {
-                        Label("outside the diff; GitHub will reject it", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                        Label("outside the diff; GitHub will reject it", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Tint.caution)
                     }
                 }
                 TextEditor(text: $text)
@@ -188,7 +188,7 @@ struct InlineComposer: View {
                     }
                     Text("Markdown").font(.caption).foregroundStyle(.tertiary)
                     Spacer()
-                    if let error { Text(error).font(.caption).foregroundStyle(.red).lineLimit(1) }
+                    if let error { Text(error).font(.caption).foregroundStyle(Tint.negative).lineLimit(1) }
                     if posting { ProgressView().controlSize(.mini) }
                     Button("Cancel") { ws.commentDraft = nil }
                     Button { post(d) } label: { HStack(spacing: 4) { Text("Comment now"); KeyCap("⌥⌘↩") } }

@@ -13,7 +13,7 @@ struct PullRequestHeader: View {
             HStack(spacing: 6) {
                 Text(pr.isDraft ? "Draft" : pr.state.capitalized).font(.caption2.weight(.semibold))
                     .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background((pr.state == "OPEN" ? Color.green : Color.purple).opacity(0.18), in: Capsule())
+                    .background((pr.state == "OPEN" ? Tint.positive : Tint.merged).opacity(0.18), in: Capsule())
                 Text(verbatim: "\(pr.author) · \(pr.headRef) → \(pr.baseRef)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 Button { if let u = URL(string: pr.url) { NSWorkspace.shared.open(u) } } label: { Image(systemName: "safari") }
@@ -27,18 +27,18 @@ struct PullRequestHeader: View {
                 Button { showChecks.toggle() } label: {
                     Label(failed > 0 ? "\(failed) failing" : pending > 0 ? "\(pending) pending" : "\(pr.checks.count) checks passed",
                           systemImage: failed > 0 ? "xmark.circle.fill" : pending > 0 ? "clock" : "checkmark.circle.fill")
-                        .foregroundStyle(failed > 0 ? .red : pending > 0 ? .orange : .green)
+                        .foregroundStyle(failed > 0 ? Tint.negative : pending > 0 ? Tint.caution : Tint.positive)
                 }
                 .buttonStyle(.plain).font(.caption)
                 .popover(isPresented: $showChecks) { ChecksList(checks: pr.checks) }
                 if let d = pr.reviewDecision {
                     Text(d.replacingOccurrences(of: "_", with: " ").lowercased()).font(.caption)
-                        .foregroundStyle(d == "APPROVED" ? .green : d == "CHANGES_REQUESTED" ? .red : .secondary)
+                        .foregroundStyle(d == "APPROVED" ? Tint.positive : d == "CHANGES_REQUESTED" ? Tint.negative : .secondary)
                 }
                 let open = pr.threads.filter { !$0.isResolved }.count
                 if !pr.threads.isEmpty {
                     Label("\(open)/\(pr.threads.count)", systemImage: "bubble.left.and.bubble.right").font(.caption)
-                        .foregroundStyle(open > 0 ? .orange : .secondary)
+                        .foregroundStyle(open > 0 ? Tint.caution : .secondary)
                         .help("\(open) unresolved of \(pr.threads.count) review threads")
                 }
             }
@@ -63,7 +63,7 @@ struct ChecksList: View {
                 ForEach(checks.sorted { ($0.isFailure ? 0 : $0.isPending ? 1 : 2, $0.name) < ($1.isFailure ? 0 : $1.isPending ? 1 : 2, $1.name) }) { c in
                     HStack {
                         Image(systemName: c.isFailure ? "xmark.circle.fill" : c.isPending ? "clock" : "checkmark.circle.fill")
-                            .foregroundStyle(c.isFailure ? .red : c.isPending ? .orange : .green)
+                            .foregroundStyle(c.isFailure ? Tint.negative : c.isPending ? Tint.caution : Tint.positive)
                         if let u = c.url.flatMap(URL.init(string:)) {
                             Link(c.name, destination: u).font(.caption)
                         } else {
@@ -96,7 +96,7 @@ struct HunkConversation: View {
                 ForEach(threads) { t in thread(t) }
                 ForEach(pending) { c in
                     HStack(alignment: .top) {
-                        Image(systemName: "pencil.circle").foregroundStyle(.blue)
+                        Image(systemName: "pencil.circle").foregroundStyle(Tint.info)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: "Pending · \(c.side == "LEFT" ? "old" : "new") line \(c.line)").font(.caption2).foregroundStyle(.secondary)
                             Text(c.body).font(.caption).textSelection(.enabled)
@@ -105,7 +105,7 @@ struct HunkConversation: View {
                         Button { review.removePending(c.id) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
                     }
                 }
-                if let e = error { Text(e).font(.caption).foregroundStyle(.red) }
+                if let e = error { Text(e).font(.caption).foregroundStyle(Tint.negative) }
             }
         }
     }
@@ -113,7 +113,7 @@ struct HunkConversation: View {
     @ViewBuilder func thread(_ t: GitHubService.ReviewThread) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Image(systemName: t.isResolved ? "checkmark.bubble" : "bubble.left").foregroundStyle(t.isResolved ? Color.secondary : Color.orange)
+                Image(systemName: t.isResolved ? "checkmark.bubble" : "bubble.left").foregroundStyle(t.isResolved ? Color.secondary : Tint.caution)
                 Text(verbatim: "\(t.side == "LEFT" ? "old" : "new") line \(t.anchorLine ?? 0)\(t.isOutdated ? " · outdated" : "")").font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if busy == t.id { ProgressView().controlSize(.mini) }
@@ -151,7 +151,7 @@ struct HunkConversation: View {
             }
         }
         .padding(6)
-        .background(Color.orange.opacity(t.isResolved ? 0.03 : 0.07), in: RoundedRectangle(cornerRadius: 6))
+        .background(Tint.caution.opacity(t.isResolved ? 0.03 : 0.07), in: RoundedRectangle(cornerRadius: 6))
         .opacity(t.isResolved ? 0.7 : 1)
     }
 
@@ -179,7 +179,7 @@ struct CommentSheet: View {
                 .font(.caption.monospaced()).foregroundStyle(.secondary)
             if !commentable {
                 Label("This line is outside the diff; GitHub only accepts comments on changed hunks and their context.", systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(Tint.caution)
             }
             TextEditor(text: $draft.body).font(.body).frame(minHeight: 120)
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.secondary.opacity(0.3)))
@@ -239,7 +239,7 @@ struct SubmitReviewSheet: View {
                     }
                 }
             }.frame(maxHeight: 180)
-            if let e = error { Text(e).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
+            if let e = error { Text(e).font(.caption).foregroundStyle(Tint.negative).textSelection(.enabled) }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -305,7 +305,7 @@ struct PendingReviewBar: View {
                 .disabled(posting || (event == .comment && review.pendingForCurrentPR.isEmpty))
         }
         .padding(.horizontal, 12).frame(height: 38)
-        .background(Color.blue.opacity(0.06))
+        .background(Tint.info.opacity(0.06))
         .onChange(of: ws.showSubmitReview) { if ws.showSubmitReview { confirming = true; ws.showSubmitReview = false } }
         .popover(isPresented: $confirming, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 8) {
@@ -313,7 +313,7 @@ struct PendingReviewBar: View {
                 Text(verbatim: "Posts \(review.pendingForCurrentPR.count) line comments as \(ws.github.login ?? "your gh account"). Everyone on the pull request will see it.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 TextField("Summary (optional)", text: $summary, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...6)
-                if let error { Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
+                if let error { Text(error).font(.caption).foregroundStyle(Tint.negative).textSelection(.enabled) }
                 HStack {
                     Spacer()
                     Button("Cancel") { confirming = false }

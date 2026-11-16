@@ -25,6 +25,15 @@ enum Theme {
     static let traceLine = dynamic(hex(0x8250df, 0.10), hex(0xa371f7, 0.16))
     static let testRegion = dynamic(hex(0x000000, 0.025), hex(0xffffff, 0.025))
 
+    /// Chrome colors by meaning. Each reads as text on a window or sidebar background in both
+    /// appearances, and shares its hue with the editor's diff and syntax colors.
+    static let positive = addedMarker
+    static let negative = removedMarker
+    static let info = modifiedMarker
+    static let caution = dynamic(hex(0xa85400), hex(0xf0943c))
+    static let violet = dynamic(hex(0x8250df), hex(0xa371f7))
+    static let changeID = dynamic(hex(0xbf3989), hex(0xdb61a2))
+
     /// One color object per kind, so adjacent tokens of a kind share attributes and merge into one run.
     private static let tokenColors = Dictionary(uniqueKeysWithValues: TokenKind.allCases.map { ($0, makeColor($0)) })
 
@@ -57,12 +66,32 @@ enum Theme {
 
 extension Double { var nonZero: Double? { self == 0 ? nil : self } }
 
+/// SwiftUI colors by meaning, for everything outside the code text.
+enum Tint {
+    /// Done, passing, added, viewed.
+    static let positive = Color(nsColor: Theme.positive)
+    /// Errors, failures, removals.
+    static let negative = Color(nsColor: Theme.negative)
+    /// Warnings, pending states and answers from a weaker source.
+    static let caution = Color(nsColor: Theme.caution)
+    /// Neutral facts that still want a color: kinds, remotes, drafts.
+    static let info = Color(nsColor: Theme.info)
+    /// Anything Claude produced or is doing.
+    static let claude = Color(nsColor: Theme.violet)
+    /// Code paths and their steps.
+    static let path = Color(nsColor: Theme.violet)
+    /// A merged pull request.
+    static let merged = Color(nsColor: Theme.violet)
+    /// jj change ids.
+    static let changeID = Color(nsColor: Theme.changeID)
+}
+
 extension ChangeTier {
     var color: Color {
         switch self {
-        case .critical: .red
-        case .behavior: .orange
-        case .supporting: .blue
+        case .critical: Tint.negative
+        case .behavior: Tint.caution
+        case .supporting: Tint.info
         case .docs: .indigo
         case .tests: .teal
         case .mechanical: .gray
@@ -73,35 +102,11 @@ extension ChangeTier {
 extension IntelSource {
     var color: Color {
         switch self {
-        case .rustAnalyzer, .sourceKit, .leanServer: .green
-        case .scip: .blue
-        case .treeSitter: .orange
-        case .textSearch: .gray
-        case .claude: .purple
+        case .rustAnalyzer, .sourceKit, .leanServer: Tint.positive
+        case .scip: Tint.info
+        case .treeSitter, .textSearch: Tint.caution
+        case .claude: Tint.claude
         case .manual: .secondary
         }
-    }
-}
-
-struct SourceBadge: View {
-    let source: IntelSource
-    var body: some View {
-        Text(source.label)
-            .font(.system(size: 9, weight: .medium))
-            .padding(.horizontal, 5).padding(.vertical, 1)
-            .background(source.color.opacity(0.15), in: Capsule())
-            .foregroundStyle(source.color)
-            .help("Answered by \(source.label)")
-    }
-}
-
-struct TierBadge: View {
-    let tier: ChangeTier
-    var body: some View {
-        Text(tier.shortTitle)
-            .font(.system(size: 9, weight: .semibold))
-            .padding(.horizontal, 5).padding(.vertical, 1)
-            .background(tier.color.opacity(0.15), in: Capsule())
-            .foregroundStyle(tier.color)
     }
 }

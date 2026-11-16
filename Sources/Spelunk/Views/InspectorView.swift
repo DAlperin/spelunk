@@ -126,8 +126,8 @@ struct WeakSourceTag: View {
         if let s = source, s.precision < 5, s != .manual {
             Text(s.label).font(.system(size: 9, weight: .semibold))
                 .padding(.horizontal, 5).padding(.vertical, 1)
-                .background((s == .scip ? Color.blue : Color.orange).opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
-                .foregroundStyle(s == .scip ? Color.blue : Color.orange)
+                .background((s == .scip ? Tint.info : Tint.caution).opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
+                .foregroundStyle(s == .scip ? Tint.info : Tint.caution)
                 .help(s == .textSearch ? "Found by text search; may include false matches" : s == .treeSitter ? "From syntax only; types are not resolved" : s == .scip ? "From the SCIP index, which may trail the working copy" : "")
         }
     }
@@ -221,7 +221,7 @@ struct ContextSection: View {
             HStack(spacing: 6) {
                 Text(kindTag).font(.system(size: 10, weight: .bold, design: .monospaced))
                     .padding(.horizontal, 4).padding(.vertical, 1)
-                    .background(Color.blue.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.blue)
+                    .background(Tint.info.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.info)
                 Text(ctx.name).font(.title3.monospaced().weight(.semibold)).textSelection(.enabled).lineLimit(1)
                 if ctx.details == nil { ProgressView().controlSize(.mini) }
                 Spacer()
@@ -372,8 +372,8 @@ struct RoleTag: View {
         Text(role).font(.system(size: 9, weight: .semibold, design: .monospaced))
             .frame(width: 30)
             .padding(.vertical, 1)
-            .background((role == "def" ? Color.blue : role == "write" ? .orange : .secondary).opacity(0.16), in: RoundedRectangle(cornerRadius: 3))
-            .foregroundStyle(role == "def" ? Color.blue : role == "write" ? .orange : .secondary)
+            .background((role == "def" ? Tint.info : role == "write" ? Tint.caution : .secondary).opacity(0.16), in: RoundedRectangle(cornerRadius: 3))
+            .foregroundStyle(role == "def" ? Tint.info : role == "write" ? Tint.caution : .secondary)
     }
 }
 
@@ -390,7 +390,7 @@ struct RustdocView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(title).font(.system(size: 10, weight: .semibold))
                         .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.orange)
+                        .background(Tint.caution.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.caution)
                     Text(LocalizedStringKey(String(body.prefix(300)))).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                 }
             }
@@ -441,14 +441,14 @@ struct CallTreeRow: View {
                 Button { ws.followCall(node, direction: direction) } label: {
                     HStack(spacing: 6) {
                         Text(node.name).font(.system(size: 12, weight: depth == 0 ? .medium : .regular, design: .monospaced)).lineLimit(1)
-                            .foregroundStyle(node.isRecursive ? .orange : .primary)
+                            .foregroundStyle(node.isRecursive ? Tint.caution : .primary)
                         if direction == .outgoing, let s = site, s.path == ws.context?.path {
                             Text(verbatim: "at :" + String(s.displayLine)).font(.caption2.monospaced()).foregroundStyle(.tertiary)
                         }
                         if node.callSites.count > 1 { Text(verbatim: "×\(node.callSites.count)").font(.caption2).foregroundStyle(.tertiary) }
                         if inChange || ws.isInReview(node.location) {
                             Text("in this change").font(.system(size: 9, weight: .medium)).padding(.horizontal, 4).padding(.vertical, 1)
-                                .background(Color.green.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.green)
+                                .background(Tint.positive.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.positive)
                         }
                         Spacer(minLength: 4)
                         let loc = direction == .incoming ? (site ?? node.location) : node.location
@@ -521,7 +521,7 @@ struct ChangeContextSection: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    Image(systemName: "sparkles").font(.caption).foregroundStyle(.purple)
+                    Image(systemName: "sparkles").font(.caption).foregroundStyle(Tint.claude)
                     Text("Why this is \(tier.title.lowercased())").font(.callout.weight(.semibold))
                     Spacer()
                     Text(t == nil ? "rules" : t!.isQuick ? "quick pass" : "deep triage").font(.caption).foregroundStyle(.tertiary)
@@ -565,7 +565,7 @@ struct ChangeContextSection: View {
             ForEach(cc.callChanges) { change in
                 PaneSectionHeader(title: change.added ? "Other callers of \(change.name)" : "Remaining callers of \(change.name)",
                                   subtitle: change.added ? "call added" : "call removed", trailing: String(change.callers.count), source: .textSearch)
-                if change.callers.isEmpty { Text("None left").font(.caption).foregroundStyle(.orange) }
+                if change.callers.isEmpty { Text("None left").font(.caption).foregroundStyle(Tint.caution) }
                 ForEach(change.callers.prefix(8)) { n in CallTreeRow(ws: ws, node: n, direction: .incoming, depth: 0) }
             }
             PaneSectionHeader(title: "Tests that reach this hunk", loading: cc.loading)
@@ -573,7 +573,7 @@ struct ChangeContextSection: View {
             if !cc.loading && cc.tests.isEmpty {
                 HStack(spacing: 6) {
                     Text("no Rust test").font(.system(size: 9, weight: .semibold)).padding(.horizontal, 4).padding(.vertical, 1)
-                        .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.orange)
+                        .background(Tint.caution.opacity(0.18), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.caution)
                     Text(verbatim: "No unit test calls \(cc.enclosing.map { $0.split(separator: ":").last.map(String.init) ?? $0 } ?? "this code")")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -605,7 +605,7 @@ struct RelatedGroupSection: View {
         let pos = (hs.firstIndex { $0.id == current.id } ?? 0) + 1
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Image(systemName: group.glyph).font(.caption2).foregroundStyle(group.kind == .claude ? .purple : .secondary)
+                Image(systemName: group.glyph).font(.caption2).foregroundStyle(group.kind == .claude ? Tint.claude : .secondary)
                 Text(group.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 4)
                 Text(verbatim: "\(pos) of \(hs.count)").font(.caption).foregroundStyle(.tertiary).fixedSize()
@@ -619,7 +619,7 @@ struct RelatedGroupSection: View {
                 Button { ws.selectHunk(h) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: review.isViewed(h) ? "checkmark.circle.fill" : "circle").font(.caption2)
-                            .foregroundStyle(review.isViewed(h) ? .green : .secondary)
+                            .foregroundStyle(review.isViewed(h) ? Tint.positive : .secondary)
                         Text(review.analyses[h.id]?.enclosing ?? h.path.lastPathComponent)
                             .font(.system(size: 11, weight: h.id == current.id ? .semibold : .regular, design: .monospaced))
                             .lineLimit(1).truncationMode(.middle)
@@ -708,10 +708,10 @@ struct ProvenanceFooter: View {
 
     func color(_ s: IntelSource?) -> Color {
         switch s {
-        case .rustAnalyzer, .sourceKit, .leanServer: .green
-        case .scip: .blue
-        case nil: ws.activeServer.status == .ready ? .green : .yellow
-        default: .orange
+        case .rustAnalyzer, .sourceKit, .leanServer: Tint.positive
+        case .scip: Tint.info
+        case nil: ws.activeServer.status == .ready ? Tint.positive : Tint.caution
+        default: Tint.caution
         }
     }
 
@@ -759,7 +759,7 @@ struct TracePanel: View {
                         Button { traces.activeID = t.id; traces.currentStep = nil } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Image(systemName: t.origin == .claude ? "sparkles" : "point.topleft.down.to.point.bottomright.curvepath")
-                                    .font(.caption).foregroundStyle(.purple)
+                                    .font(.caption).foregroundStyle(Tint.claude)
                                 Text(t.title).lineLimit(2)
                                 Spacer(minLength: 4)
                                 Text(verbatim: "\(t.steps.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -844,7 +844,7 @@ struct TracePanel: View {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
                         Text(j.question).font(.caption.weight(.medium)).lineLimit(1).truncationMode(.tail)
-                        Text(j.status).font(.caption).foregroundStyle(.purple).lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+                        Text(j.status).font(.caption).foregroundStyle(Tint.claude).lineLimit(1).truncationMode(.tail).layoutPriority(-1)
                         Spacer(minLength: 0)
                         Button { ws.cancelJob(j.id) } label: { Image(systemName: "stop.circle") }.buttonStyle(.borderless).help("Cancel")
                     }
@@ -862,7 +862,7 @@ struct TracePanel: View {
         let verified = connectors.filter { $0.kind != .inferred }.count
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
-                Image(systemName: "sparkles").font(.caption2).foregroundStyle(.purple)
+                Image(systemName: "sparkles").font(.caption2).foregroundStyle(Tint.claude)
                 Text(verbatim: "Generated from question · \(t.steps.count) steps · \(verified) of \(connectors.count) hops verified")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -874,7 +874,7 @@ struct TracePanel: View {
             .controlSize(.small)
         }
         .padding(8)
-        .background(Color.purple.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+        .background(Tint.claude.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
         .padding(.horizontal, 12).padding(.bottom, 8)
     }
 
@@ -950,21 +950,21 @@ struct ConnectorRow: View {
         HStack(spacing: 6) {
             Rectangle().fill(connector.kind == .inferred ? Color.clear : Color.secondary.opacity(0.35)).frame(width: 1.5, height: 18)
                 .overlay(connector.kind == .inferred
-                         ? AnyView(Rectangle().stroke(style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).foregroundStyle(Color.orange.opacity(0.6)))
+                         ? AnyView(Rectangle().stroke(style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).foregroundStyle(Tint.caution.opacity(0.6)))
                          : AnyView(EmptyView()))
                 .padding(.leading, 11).padding(.trailing, 14)
             switch connector.kind {
             case .calls, .calledBy:
                 Text(connector.kind == .calls ? "calls" : "called from").font(.system(size: 9, weight: .semibold))
                     .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Color.green.opacity(0.16), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.green)
+                    .background(Tint.positive.opacity(0.16), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.positive)
                 if let s = connector.site {
                     Button(s.short) { ws.open(s) }.buttonStyle(.plain).font(.caption2.monospaced()).foregroundStyle(.secondary)
                 }
             case .inferred:
                 Text("inferred").font(.system(size: 9, weight: .semibold))
                     .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.orange)
+                    .background(Tint.caution.opacity(0.16), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.caution)
                     .help("No direct call between these steps was found: a channel, trait object or async hop, or a step whose location did not match")
             }
             Spacer()
@@ -985,15 +985,15 @@ struct TraceStepRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             ZStack {
-                Circle().strokeBorder(current ? Color.purple : Color.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: step.verified ? [] : [2, 2]))
-                    .background(Circle().fill(current ? Color.purple : .clear))
+                Circle().strokeBorder(current ? Tint.path : Color.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: step.verified ? [] : [2, 2]))
+                    .background(Circle().fill(current ? Tint.path : .clear))
                 Text(verbatim: String(index + 1)).font(.system(size: 10, weight: .bold)).foregroundStyle(current ? .white : .secondary)
             }
             .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(step.title).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1).truncationMode(.middle)
-                    if !step.verified { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(.orange).help("Claude's location could not be matched to a symbol") }
+                    if !step.verified { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(Tint.caution).help("Claude's location could not be matched to a symbol") }
                     Spacer(minLength: 0)
                 }
                 if editing {
@@ -1022,7 +1022,7 @@ struct TraceStepRow: View {
             }
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
-        .background(current ? Color.purple.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+        .background(current ? Tint.path.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
         .onChange(of: editing, initial: true) {
             if editing { draft = step.note; focused = true }
         }
@@ -1037,7 +1037,7 @@ struct OutlinePanel: View {
                 OutlineGroup(d.syntax.outline, children: \.childrenOrNil) { item in
                     Button { ws.open(CodeLocation(path: d.path, range: item.nameRange)) } label: {
                         HStack {
-                            Text(item.kind.symbolGlyph).font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.blue).frame(width: 26)
+                            Text(item.kind.symbolGlyph).font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(Tint.info).frame(width: 26)
                             Text(item.kind == .impl ? item.detail : item.name).font(.system(size: 12, design: .monospaced)).lineLimit(1)
                             if item.isTest { Text("test").font(.caption2).foregroundStyle(.teal) }
                             Spacer()
@@ -1094,7 +1094,7 @@ struct ProblemsPanel: View {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack {
                             Image(systemName: d.level == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
-                                .foregroundStyle(d.level == .error ? .red : .yellow)
+                                .foregroundStyle(d.level == .error ? Tint.negative : Tint.caution)
                             Text(d.message).font(.caption).lineLimit(2)
                         }
                         Text(verbatim: "\(d.location.path):\(d.location.displayLine)\(d.code.map { " · \($0)" } ?? "")")
@@ -1134,7 +1134,7 @@ struct ConversationPane: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 5) {
                                 Text("pending").font(.system(size: 9, weight: .semibold)).padding(.horizontal, 4).padding(.vertical, 1)
-                                    .background(Color.blue.opacity(0.2), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.blue)
+                                    .background(Tint.info.opacity(0.2), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Tint.info)
                                 Text("You").font(.caption.weight(.semibold))
                                 Text(verbatim: c.path.lastPathComponent + ":" + String(c.line)).font(.caption2.monospaced()).foregroundStyle(.secondary)
                             }
@@ -1152,7 +1152,7 @@ struct ConversationPane: View {
                 Section {
                     let failed = pr.checks.filter(\.isFailure), pending = pr.checks.filter(\.isPending)
                     HStack(spacing: 6) {
-                        Circle().fill(failed.isEmpty ? (pending.isEmpty ? Color.green : .orange) : .red).frame(width: 7, height: 7)
+                        Circle().fill(failed.isEmpty ? (pending.isEmpty ? Tint.positive : Tint.caution) : Tint.negative).frame(width: 7, height: 7)
                         Text(verbatim: failed.isEmpty ? (pending.isEmpty ? "\(pr.checks.count) passed" : "\(pending.count) pending") : "\(failed.count) failing")
                             .font(.caption)
                         Text((failed.isEmpty ? pr.checks : failed).prefix(4).map(\.name).joined(separator: ", ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -1166,7 +1166,7 @@ struct ConversationPane: View {
                             Avatar(login: a, color: .gray).scaleEffect(0.8)
                             Text(a == ws.github.login ? "You" : a).font(.caption)
                             Text(latest[a]!.replacingOccurrences(of: "_", with: " ").lowercased()).font(.caption)
-                                .foregroundStyle(latest[a] == "APPROVED" ? .green : latest[a] == "CHANGES_REQUESTED" ? .red : .secondary)
+                                .foregroundStyle(latest[a] == "APPROVED" ? Tint.positive : latest[a] == "CHANGES_REQUESTED" ? Tint.negative : .secondary)
                         }
                     }
                 } header: { Text("Reviewers").font(.caption.weight(.semibold)) }
@@ -1180,7 +1180,7 @@ struct ConversationPane: View {
         Button { ws.showThread(t) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Circle().fill(t.isResolved ? Color.secondary : .orange).frame(width: 6, height: 6)
+                    Circle().fill(t.isResolved ? Color.secondary : Tint.caution).frame(width: 6, height: 6)
                     Text(t.comments.first?.author ?? "").font(.caption.weight(.semibold))
                     Text(verbatim: t.path.lastPathComponent + ":" + String(t.anchorLine ?? 0)).font(.caption2.monospaced()).foregroundStyle(.secondary)
                     Spacer()
