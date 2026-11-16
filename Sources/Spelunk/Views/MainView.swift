@@ -406,7 +406,7 @@ struct SplitPaneHeader: View {
             Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Spacer()
         }
-        .padding(.horizontal, 10).frame(height: 20)
+        .padding(.horizontal, 10).frame(height: 22)
         .background(Color.secondary.opacity(0.06))
     }
 }
@@ -820,7 +820,7 @@ struct HunkStrip: View {
                         KeyCap("V")
                     }
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
                 }
                 .help("Mark viewed and go to the next important hunk (V)")
                 }

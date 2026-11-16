@@ -654,7 +654,7 @@ struct LowSignalBox: View {
                 .buttonStyle(.plain)
                 Spacer()
                 let unviewed = hunks.filter { !review.isViewed($0) }
-                Button("Mark viewed") { review.markViewed(hunks) }.controlSize(.mini).disabled(unviewed.isEmpty).fixedSize()
+                Button("Mark viewed") { review.markViewed(hunks) }.controlSize(.small).disabled(unviewed.isEmpty).fixedSize()
             }
             if !open {
                 ForEach(ChangeTier.lowSignal) { t in
@@ -666,7 +666,7 @@ struct LowSignalBox: View {
             }
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.secondary.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).strokeBorder(Color.secondary.opacity(0.25)))
     }
 
     static func describe(_ hs: [Hunk], _ r: ReviewSession) -> String {
@@ -763,7 +763,7 @@ struct CommitStepper: View {
         .buttonStyle(.borderless)
         .font(.caption)
         .padding(.horizontal, 6).padding(.vertical, 3)
-        .background(index == nil ? Color.clear : Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
+        .background(index == nil ? Color.clear : Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
     }
 }
 
@@ -776,7 +776,7 @@ struct SidebarMessage<Actions: View>: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 28)).foregroundStyle(.secondary)
+            Image(systemName: icon).font(.largeTitle).foregroundStyle(.tertiary)
             Text(title).font(.headline).multilineTextAlignment(.center)
             if let detail { Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).textSelection(.enabled) }
             HStack { actions }.controlSize(.small).padding(.top, 4)

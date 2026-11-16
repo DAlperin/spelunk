@@ -11,7 +11,7 @@ struct SidebarView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(8)
+            .padding(.horizontal, 10).padding(.vertical, 8)
             KeptTabs(selection: ws.sidebarTab, owner: ws, model: model) { [ws] tab in
                 // Content that does not fill the column stays at the top instead of centering.
                 AnyView(Self.content(tab, ws).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
@@ -53,7 +53,7 @@ struct FileTreeView: View {
                         .help(follow ? "Following the open file: the tree expands to it and selects it. Click to stop." : "Follow the open file: expand the tree to it and select it")
                 }
             }
-            .padding(.horizontal, 8).padding(.bottom, 6)
+            .padding(.horizontal, 10).padding(.bottom, 6)
                 .onChange(of: model.focusFilter) { filterFocused = true }
                 .onSubmit {
                     if !ws.childRepos.isEmpty {
@@ -112,7 +112,7 @@ struct FileTreeView: View {
                 } label: { Image(systemName: "line.3.horizontal.decrease.circle") }
                 .menuStyle(.borderlessButton).fixedSize()
             }
-            .padding(8)
+            .padding(.horizontal, 10).padding(.vertical, 6)
         }
     }
 
@@ -299,8 +299,8 @@ struct SearchView: View {
                     OptionToggle(label: ".*", help: "Regular expression", isOn: $search.regex)
                 }
                 .padding(.horizontal, 7).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(queryFocused ? Color.accentColor.opacity(0.7) : Color.secondary.opacity(0.25)))
+                .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Color(nsColor: .textBackgroundColor)))
+                .overlay(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).strokeBorder(queryFocused ? Color.accentColor.opacity(0.7) : Color.secondary.opacity(0.25)))
                 .background(FocusRequest(request: search.focusRequest))
                 HStack(spacing: 4) {
                     Image(systemName: "doc.text.magnifyingglass").foregroundStyle(.secondary).font(.caption)
@@ -312,9 +312,9 @@ struct SearchView: View {
                         .help("Only lines that declare a name containing the query (fn, struct, class, def, theorem, …)")
                 }
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.07)))
+                .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Color.secondary.opacity(0.07)))
             }
-            .padding(.horizontal, 8).padding(.top, 2).padding(.bottom, 6)
+            .padding(.horizontal, 10).padding(.bottom, 6)
             Divider()
             content
         }
@@ -400,7 +400,7 @@ private struct OptionToggle: View {
                 .font(.code.weight(.semibold))
                 .frame(width: 22, height: 18)
                 .foregroundStyle(isOn ? Color.white : Color.secondary)
-                .background(RoundedRectangle(cornerRadius: 4).fill(isOn ? Color.accentColor : Color.clear))
+                .background(RoundedRectangle(cornerRadius: Radius.tag, style: .continuous).fill(isOn ? Color.accentColor : Color.clear))
         }
         .buttonStyle(.plain)
         .help(help + (isOn ? " (on)" : ""))

@@ -66,7 +66,7 @@ struct HoverCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .frame(width: Self.width - 20, alignment: .leading)
-                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
             }
             if let docs = info.details.docs.map(Self.reflow), !docs.isEmpty {
                 RustdocView(markdown: docs)

@@ -149,7 +149,7 @@ struct HunkConversation: View {
             }
         }
         .padding(6)
-        .background(Tint.caution.opacity(t.isResolved ? 0.03 : 0.07), in: RoundedRectangle(cornerRadius: 6))
+        .background(Tint.caution.opacity(t.isResolved ? 0.03 : 0.07), in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
         .opacity(t.isResolved ? 0.7 : 1)
     }
 
@@ -180,7 +180,7 @@ struct CommentSheet: View {
                     .font(.caption).foregroundStyle(Tint.caution)
             }
             TextEditor(text: $draft.body).font(.body).frame(minHeight: 120)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.secondary.opacity(0.3)))
+                .overlay(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).strokeBorder(Color.secondary.opacity(0.3)))
             Text("Comments are kept locally and posted together when you submit the review.").font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
@@ -221,7 +221,7 @@ struct SubmitReviewSheet: View {
                 ForEach(GitHubService.ReviewEvent.allCases) { Text($0.label).tag($0) }
             }.pickerStyle(.segmented).labelsHidden()
             TextEditor(text: $body_).frame(minHeight: 90)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.secondary.opacity(0.3)))
+                .overlay(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).strokeBorder(Color.secondary.opacity(0.3)))
             Text(verbatim: "\(review.pendingForCurrentPR.count) line comments").font(.caption.weight(.semibold))
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {

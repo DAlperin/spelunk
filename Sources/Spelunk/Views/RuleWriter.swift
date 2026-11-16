@@ -34,7 +34,7 @@ struct RuleWriterSheet: View {
             TextEditor(text: $draft)
                 .font(.callout.monospaced())
                 .frame(minHeight: 200)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+                .overlay(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).strokeBorder(Color.secondary.opacity(0.3)))
             let p = parsed
             if !draft.isEmpty {
                 if p.errors.isEmpty {

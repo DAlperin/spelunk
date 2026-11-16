@@ -39,10 +39,10 @@ struct ChangeGraphView: View {
             if scm.kind == .jj { workingCopyBox }
             if let e = scm.lastError {
                 Text(e).font(.caption).foregroundStyle(Tint.negative).textSelection(.enabled).lineLimit(4)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .padding(.horizontal, 10).padding(.bottom, 6)
             } else if let o = scm.lastOutput {
                 Text(o).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    .padding(.horizontal, 10).padding(.vertical, 2)
+                    .padding(.horizontal, 10).padding(.bottom, 6)
                     .onTapGesture { scm.lastOutput = nil }
             }
             HStack(spacing: 6) {
@@ -65,7 +65,7 @@ struct ChangeGraphView: View {
                     .buttonStyle(.borderless)
                 if scm.busy != nil { ProgressView().controlSize(.mini) }
             }
-            .padding(.horizontal, 8).padding(.vertical, 4)
+            .padding(.horizontal, 10).padding(.bottom, 6)
             Divider()
             List(selection: Binding(get: { scm.selectedID }, set: { id in
                 Task { await scm.select(scm.rows.first { $0.change?.id == id }?.change) }
@@ -275,14 +275,21 @@ struct PullRequestListView: View {
         VStack(spacing: 6) {
             Picker("", selection: $filter) {
                 ForEach(GitHubService.PRFilter.allCases) { Text($0.rawValue).tag($0) }
-            }.labelsHidden().padding(.horizontal, 8)
+            }.labelsHidden().padding(.horizontal, 10)
             HStack {
                 TextField("Search (GitHub syntax) or #number", text: $query).textFieldStyle(.roundedBorder).onSubmit { submit() }
                 Button { submit() } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.borderless)
-            }.padding(.horizontal, 8)
-            if let r = ws.github.repo { Text(r).font(.caption).foregroundStyle(.secondary) }
-            if loading { ProgressView().controlSize(.small) }
-            if let e = error { Text(e).font(.caption).foregroundStyle(Tint.negative).padding(.horizontal, 8) }
+            }.padding(.horizontal, 10)
+            HStack(spacing: 6) {
+                if let r = ws.github.repo { Text(r).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+                if loading { ProgressView().controlSize(.mini) }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            if let e = error {
+                Text(e).font(.caption).foregroundStyle(Tint.negative).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
+            }
             List(prs) { pr in
                 Button { ws.startReview(.githubPR(pr.number)) } label: { PRRow(pr: pr, checks: checks[pr.number]) }.buttonStyle(.plain)
                     .contextMenu {
@@ -333,7 +340,7 @@ struct PRRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Text(verbatim: "#\(pr.number)").font(.caption.monospaced()).foregroundStyle(.secondary)
-                if pr.isDraft { Text("draft").font(.caption).foregroundStyle(.secondary) }
+                if pr.isDraft { Tag("draft") }
                 Spacer()
                 switch checks {
                 case "SUCCESS": Image(systemName: "checkmark.circle.fill").font(.caption2).foregroundStyle(Tint.positive).help("Checks passed")
