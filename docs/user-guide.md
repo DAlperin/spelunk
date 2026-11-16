@@ -486,8 +486,8 @@ It re-checks every hunk, can change any tier, writes a summary for each hunk and
 change, and proposes a reading order that the list then follows. The overview appears in the change
 context pane and is marked "(before latest edits)" once the diff changes.
 
-A sparkle on a hunk means Claude classified it (one sparkle for the quick pass, several for deep
-triage).
+A sparkle on a hunk means Claude put it in a different tier than the rules did (one sparkle for
+the quick pass, several for deep triage); its tooltip gives both tiers and Claude's reason.
 
 ### Attachments
 

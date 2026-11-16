@@ -626,9 +626,9 @@ struct ImportantHunkRow: View {
         }
         if !review.pending(for: hunk).isEmpty { Image(systemName: "pencil.circle.fill").font(.caption2).foregroundStyle(Tint.info) }
         if !review.attachments(for: hunk).isEmpty { Image(systemName: "paperclip").font(.caption2).foregroundStyle(.secondary).help("Has attachments") }
-        if let t = review.triage(of: hunk) {
+        if let t = review.triage(of: hunk), let rule = review.ruleTier(of: hunk), rule != review.tier(of: hunk) {
             Image(systemName: t.isQuick ? "sparkle" : "sparkles").font(.caption2).foregroundStyle(Tint.claude)
-                .help(t.isQuick ? "Classified by the quick pass" : "Triaged by Claude")
+                .help("\(t.isQuick ? "The quick pass" : "Claude's triage") moved this from \(rule.title) to \(review.tier(of: hunk).title): \(t.reason)")
         }
     }
 }

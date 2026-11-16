@@ -583,6 +583,9 @@ final class ReviewSession {
         return t.tier
     }
 
+    /// The tier the review rules give the hunk, before any Claude triage.
+    func ruleTier(of h: Hunk) -> ChangeTier? { analyses[h.id].map(\.tier) ?? (analyses.isEmpty ? nil : .behavior) }
+
     func triage(of h: Hunk) -> LLMTriage? { llm[h.contentKey].flatMap { $0.isSkipped ? nil : $0 } }
 
     func isViewed(_ h: Hunk) -> Bool { viewed.contains(h.contentKey) }
