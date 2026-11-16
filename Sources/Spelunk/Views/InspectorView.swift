@@ -24,7 +24,7 @@ struct InspectorView: View {
                 Text(verbatim: "PR #\(pr.number) · head \(pr.headSha.prefix(7)) · posting as \(ws.github.login ?? "you")")
                     .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
             } else {
-                ProvenanceFooter(ws: ws, showingHunk: showingHunk)
+                ProvenanceFooter(ws: ws, showingHunk: showingHunk, describesPane: ws.inspectorPane == .context)
             }
         }
     }
@@ -670,15 +670,17 @@ struct CollapsedRows: View {
     }
 }
 
-/// Where the pane's answers came from, stated once.
+/// Where the Context pane's answers came from, stated once. Under the other panes it gives only the
+/// language server's state and the index's.
 struct ProvenanceFooter: View {
     @Bindable var ws: Workspace
     let showingHunk: Bool
+    let describesPane: Bool
     @State private var showIndex = false
 
     var body: some View {
         HStack(spacing: 5) {
-            let src = showingHunk ? ws.changeContext?.source : ws.context?.details?.source
+            let src = !describesPane ? nil : showingHunk ? ws.changeContext?.source : ws.context?.details?.source
             Circle().fill(color(src)).frame(width: 6, height: 6)
             Text(verbatim: text(src)).lineLimit(1)
             Spacer()
@@ -708,7 +710,7 @@ struct ProvenanceFooter: View {
             parts.append(ws.activeServer.spec.name + " " + ws.activeServer.status.label.lowercased())
         }
         if ws.scip.index != nil { parts.append(ws.scip.uncoveredFiles.isEmpty ? "index complete" : "index partial") }
-        if !showingHunk, let d = ws.document, ws.intelTree(for: d) == "working copy" { parts.append("about the working copy's code") }
+        if describesPane, !showingHunk, let d = ws.document, ws.intelTree(for: d) == "working copy" { parts.append("about the working copy's code") }
         return parts.joined(separator: " · ")
     }
 }
