@@ -46,7 +46,7 @@ SPELUNK_IT_REPO=~/path/to/cargo/workspace swift test --filter IntegrationTests
 ```
 
 The unit tests are in `Tests/SpelunkTests`: `CoreTests`, `RulesTests`, `GrammarTests`,
-`DisplayDocTests` and `TrailTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
+`DisplayDocTests`, `TrailTests` and `MarksTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
 and exercise `rust-analyzer scip` and a live rust-analyzer; they skip when the variable is unset or
 rust-analyzer is not found.
 
@@ -136,9 +136,10 @@ fatal. The conventions that follow from it:
 
 | File | Contents |
 |---|---|
-| `Trace.swift` | Code paths, steps and edges (`TraceStore`), and bookmarks (`BookmarkStore`) |
+| `Trace.swift` | Code paths, steps and edges (`TraceStore`) |
+| `Marks.swift` | Marks as the steps of one code path, and reading stored bookmark rows into it |
 | `Connectors.swift` | How one step reaches the next, and step markers for the open file |
-| `ItemSync.swift` | Keeping paths and bookmarks in the store's `items` table |
+| `ItemSync.swift` | Keeping code paths in the store's `items` table |
 
 ### `Sources/Spelunk/Workspace`
 
@@ -170,8 +171,12 @@ fatal. The conventions that follow from it:
 | `Minimap.swift` | The minimap and hunk regions |
 | `PathBanner.swift` | The open code path above the editor: step strip and the current step's note field |
 | `Hover.swift` | Hover cards |
-| `InspectorView.swift` | The context pane and its panes (context, change context, code paths, outline, bookmarks, problems, conversation) |
-| `AskSheet.swift` | The Claude pane and job cards |
+| `InspectorView.swift` | The inspector: the Context tab (symbol context, change context) and the Paths tab |
+| `InspectorTabs.swift` | The inspector's three tabs with their counts and dots |
+| `OutlinePopover.swift` | The breadcrumb bar's outline popover |
+| `ProblemsPopover.swift` | The status bar's problem count and its popover |
+| `ReviewThreads.swift` | The review list's Threads mode |
+| `AskSheet.swift` | The Claude tab and job cards |
 | `AttachmentViews.swift` | Attachment cards and structured payloads |
 | `ReviewGitHubViews.swift` | Pull request conversation, pending review bar and submission |
 | `RuleWriter.swift` | New Rule from Description |
@@ -207,7 +212,7 @@ hash is of the repository's full path.
 | `review_state` | Per-review user state (viewed marks, notes, overview, reading order, Claude groups), keyed by a resolved review identity: `pr:<n>`, `jj:<change id>`, or commit ids, never a relative name such as `@`. |
 | `drafts` | Pending review comments, stamped with the pull request and commit they were written for |
 | `jobs` | Finished Claude asks and traces |
-| `items` | Code paths and bookmarks, one row each, ordered by position |
+| `items` | Code paths, one row each, ordered by position. Marks are the steps of the path whose origin is `marks`; rows of the kind `bookmark` are folded into it and deleted when a repository opens. |
 
 Earlier versions kept JSON files in the same folder (`review-*.json`, `claude-jobs.json`,
 `traces.json`, `bookmarks.json`); each is imported once and renamed with an `.imported` suffix.
@@ -261,8 +266,9 @@ Some commands, with the full list in `DebugBridge.run`:
 | `review jj:<from>:<to>`, `review git:<base>:<head>`, `review pr:<n>`, `review wc` | Open a review |
 | `hunk next\|prev`, `selecthunk <text>`, `mode inline\|split\|after\|before`, `commit next\|prev\|all\|<n>` | Move through a review |
 | `triage`, `groupclaude`, `ask <question>`, `trace <question>` | Run Claude features |
-| `palette files\|commands`, `ptype <text>`, `pclose`, `tab <name>`, `pane <name>`, `appearance light\|dark\|system` | Drive the UI |
-| `key <chars>`, `ctrlkey <char>`, `keycode <n>`, `clickat <x> <y>` | Post input events |
+| `palette files\|commands`, `ptype <text>`, `pclose`, `tab <name>`, `pane context\|paths\|claude`, `outline [close]`, `problems [close]`, `appearance light\|dark\|system` | Drive the UI |
+| `mark`, `marks`, `listmode importance\|files\|threads` | Toggle a mark at the cursor, open the Marks path, set the review list's mode |
+| `key <chars>`, `ctrlkey <char>`, `rawcmd <chars>`, `keycode <n>`, `clickat <x> <y>` | Post input events |
 | `dump` | Log the workspace, review, jobs and source control state |
 | `snapshot <png>`, `record <dir>`, `recordstop` | Capture the window as a PNG, or as JPEG frames about ten times a second |
 

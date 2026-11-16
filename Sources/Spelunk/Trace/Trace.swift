@@ -46,7 +46,7 @@ struct TraceStep: Codable, Identifiable, Hashable, Sendable {
 }
 
 struct Trace: Codable, Identifiable, Hashable, Sendable {
-    enum Origin: String, Codable, Sendable { case recorded, manual, claude }
+    enum Origin: String, Codable, Sendable { case recorded, manual, claude, marks }
     var id = UUID()
     var title: String
     var question: String?
@@ -118,9 +118,17 @@ final class TraceStore {
 
     init(root: URL) {
         sync = ItemSync(kind: "trace", root: root, legacyFile: "traces.json")
+        let bookmarks = ItemSync<Bookmark>(kind: "bookmark", root: root, legacyFile: "bookmarks.json")
         Task {
             let loaded = await sync.load()
             traces = loaded + traces.filter { t in !loaded.contains { $0.id == t.id } }
+            // Stored bookmarks become marks, and their rows are removed once the marks are written.
+            let stored = await bookmarks.load()
+            guard !stored.isEmpty else { return }
+            Marks.adopt(stored, into: &traces)
+            writeNow()
+            await sync.flush()
+            bookmarks.sync([])
         }
     }
 
@@ -210,6 +218,7 @@ final class TraceStore {
         guard var t = active else { return }
         t.id = UUID()
         t.title += " copy"
+        if t.isMarks { t.origin = .manual }
         t.steps = t.steps.map { var s = $0; s.id = UUID(); return s }
         t.created = Date()
         add(t)
@@ -255,50 +264,4 @@ final class TraceStore {
         t.steps.move(fromOffsets: from, toOffset: to)
         active = t
     }
-}
-
-/// Bookmarked locations, per repository.
-struct Bookmark: Codable, Identifiable, Hashable, Sendable {
-    var id = UUID()
-    var title: String
-    var location: CodeLocation
-    var context: String
-    /// Finds the bookmark again after its file changes.
-    var anchor: CodeAnchor?
-}
-
-@MainActor @Observable
-final class BookmarkStore {
-    var items: [Bookmark] = []
-    @ObservationIgnored private let sync: ItemSync<Bookmark>
-
-    init(root: URL) {
-        sync = ItemSync(kind: "bookmark", root: root, legacyFile: "bookmarks.json")
-        Task {
-            let loaded = await sync.load()
-            items = items + loaded.filter { b in !items.contains { $0.id == b.id } }
-        }
-    }
-
-    func toggle(_ b: Bookmark) {
-        if let i = items.firstIndex(where: { $0.location.path == b.location.path && $0.location.line == b.location.line }) {
-            items.remove(at: i)
-        } else {
-            items.insert(b, at: 0)
-        }
-        save()
-    }
-
-    func remove(_ id: UUID) { items.removeAll { $0.id == id }; save() }
-
-    /// Applies `change` to every bookmark; saves when any changed.
-    func updateAll(_ change: (inout Bookmark) -> Void) {
-        let before = items
-        for i in items.indices { change(&items[i]) }
-        if items != before { save() }
-    }
-
-    func contains(path: String, line: Int) -> Bool { items.contains { $0.location.path == path && $0.location.line == line } }
-
-    private func save() { sync.sync(items) }
 }

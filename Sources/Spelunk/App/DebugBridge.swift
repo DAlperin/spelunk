@@ -154,6 +154,10 @@ final class DebugBridge {
         case "runattach":
             if let r = ws.review, let h = r.allHunks.first(where: { $0.id == ws.selectedHunkID }) { r.attachments(for: h).forEach(r.runAttachment) }
         case "pane": if let p = InspectorPane.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(arg.lowercased()) }) { ws.inspectorPane = p }
+        case "outline": ws.showOutline = arg != "close"
+        case "problems": ws.showProblems = arg != "close"
+        case "mark": ws.toggleMark()
+        case "marks": ws.showMarks()
         case "groupclaude": Task { await ws.review?.groupWithClaude() }
         case "trace": ws.generateTrace(arg, includeAnchor: true)
         case "ask": ws.ask(arg, includeAnchor: true)
@@ -187,11 +191,11 @@ final class DebugBridge {
                     NSApp.postEvent(e, atStart: false)
                 }
             }
-        case "rawkey", "rawctrl":
-            // Like key / ctrlkey but leaves focus where it is.
+        case "rawkey", "rawctrl", "rawcmd":
+            // Like key / ctrlkey but leaves focus where it is; rawcmd holds ⌘.
             guard let w = mainWindow else { break }
             for ch in arg {
-                let mods: NSEvent.ModifierFlags = verb == "rawctrl" ? [.control] : (ch.isUppercase ? [.shift] : [])
+                let mods: NSEvent.ModifierFlags = verb == "rawctrl" ? [.control] : verb == "rawcmd" ? [.command] : (ch.isUppercase ? [.shift] : [])
                 if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: ProcessInfo.processInfo.systemUptime,
                                             windowNumber: w.windowNumber, context: nil, characters: String(ch), charactersIgnoringModifiers: String(ch),
                                             isARepeat: false, keyCode: 0) {

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The right pane. It follows what you are doing: the symbol under the cursor, the selected review
-/// hunk's impact, or (from the Panes menu) code paths, the outline, bookmarks or problems.
+/// The right pane, in three tabs: Context follows the symbol under the cursor or the selected review
+/// hunk, Paths holds the code paths, and Claude the asks and generated paths.
 struct InspectorView: View {
     @Bindable var ws: Workspace
     @Environment(AppModel.self) var model
@@ -10,72 +10,48 @@ struct InspectorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            InspectorTabs(ws: ws)
+            if ws.inspectorPane == .context { contextHeader }
             Divider()
             KeptTabs(selection: InspectorContent.Key(pane: ws.inspectorPane, hunk: ws.inspectorPane == .context && showingHunk), owner: ws, model: model) { [ws] key in
                 AnyView(InspectorContent(ws: ws, key: key).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
             }
-            if ws.inspectorPane == .context {
-                Divider()
-                CollapsedRows(ws: ws)
-            }
             Divider()
-            if ws.inspectorPane == .conversation, let pr = ws.review?.pullRequest {
-                Text(verbatim: "PR #\(pr.number) · head \(pr.headSha.prefix(7)) · posting as \(ws.github.login ?? "you")")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-            } else {
-                ProvenanceFooter(ws: ws, showingHunk: showingHunk, describesPane: ws.inspectorPane == .context)
-            }
+            ProvenanceFooter(ws: ws, showingHunk: showingHunk, describesPane: ws.inspectorPane == .context)
         }
     }
 
-    var header: some View {
+    /// Which subject the Context tab shows, and the pin that holds a symbol in it.
+    var contextHeader: some View {
         HStack(spacing: 6) {
-            switch ws.inspectorPane {
-            case .context:
-                if ws.reviewing, ws.changeContext != nil, !ws.contextPinned {
-                    Picker("", selection: Binding(get: { showingHunk ? ContextFocus.hunk : .symbol }, set: { ws.contextFocus = $0 })) {
-                        Text(verbatim: ReviewNav.importantPosition(ws).map { "Hunk \($0.0)/\($0.1)" } ?? "Hunk").tag(ContextFocus.hunk)
-                        Text(verbatim: ws.context.map { $0.name.count > 16 ? $0.name.prefix(15) + "…" : $0.name } ?? "Symbol").tag(ContextFocus.symbol)
-                    }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    // Segmented controls keep their first labels; rebuild when they change.
-                    .id("\(ReviewNav.importantPosition(ws).map { "\($0.0)/\($0.1)" } ?? "")|\(ws.context?.name ?? "")")
-                    .help("Switch between the selected hunk's change context and the last clicked symbol (Esc returns to the hunk)")
-                } else if showingHunk {
-                    Text("Change context").font(.callout.weight(.semibold))
-                } else {
-                    Text("Context").font(.callout.weight(.semibold))
-                    Text(ws.contextPinned ? "pinned" : "follows cursor").font(.caption).foregroundStyle(.secondary)
+            if ws.reviewing, ws.changeContext != nil, !ws.contextPinned {
+                Picker("", selection: Binding(get: { showingHunk ? ContextFocus.hunk : .symbol }, set: { ws.contextFocus = $0 })) {
+                    Text(verbatim: ReviewNav.importantPosition(ws).map { "Hunk \($0.0)/\($0.1)" } ?? "Hunk").tag(ContextFocus.hunk)
+                    Text(verbatim: ws.context.map { $0.name.count > 16 ? $0.name.prefix(15) + "…" : $0.name } ?? "Symbol").tag(ContextFocus.symbol)
                 }
-            default:
-                Text(ws.inspectorPane.rawValue).font(.callout.weight(.semibold))
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                // Segmented controls keep their first labels; rebuild when they change.
+                .id("\(ReviewNav.importantPosition(ws).map { "\($0.0)/\($0.1)" } ?? "")|\(ws.context?.name ?? "")")
+                .help("Switch between the selected hunk's change context and the last clicked symbol (Esc returns to the hunk)")
+            } else if showingHunk {
+                Text("Change context").font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text(ws.contextPinned ? "Pinned" : "Follows the cursor").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if ws.inspectorPane == .context {
-                Button { ws.contextPinned.toggle() } label: {
-                    Label("Pin", systemImage: ws.contextPinned ? "pin.fill" : "pin").labelStyle(.titleAndIcon)
-                }
-                .help(ws.contextPinned ? "Unpin: follow the cursor again" : "Keep this symbol while you click elsewhere")
-                .disabled(ws.context == nil)
-                .fixedSize()
+            Button { ws.contextPinned.toggle() } label: {
+                Label("Pin", systemImage: ws.contextPinned ? "pin.fill" : "pin").labelStyle(.titleAndIcon)
             }
-            Menu {
-                ForEach(InspectorPane.allCases) { p in
-                    Button { ws.inspectorPane = p } label: {
-                        if ws.inspectorPane == p { Label(p.rawValue, systemImage: "checkmark") } else { Text(p.rawValue) }
-                    }
-                }
-            } label: { Text("Panes") }
-            .menuStyle(.borderlessButton).fixedSize()
+            .help(ws.contextPinned ? "Unpin: follow the cursor again" : "Keep this symbol while you click elsewhere")
+            .disabled(ws.context == nil)
+            .fixedSize()
         }
         .buttonStyle(.borderless)
         .controlSize(.small)
-        .padding(.horizontal, 12).frame(height: 32)
+        .padding(.horizontal, 12).padding(.bottom, 6)
     }
 }
 
-/// Source tag shown only when an answer comes from something weaker than rust-analyzer.
 /// One pane of the inspector; for the context pane, either the selected hunk's change context or
 /// the symbol's. Each is kept alive by `KeptTabs`, so switching between them reuses its rows.
 struct InspectorContent: View {
@@ -107,18 +83,13 @@ struct InspectorContent: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-        case .conversation:
-            if let r = ws.review, let pr = r.pullRequest { ConversationPane(ws: ws, review: r, pr: pr) }
-            else { PaneHint("Open a GitHub pull request to see its conversation.") }
         case .claude: ClaudePane(ws: ws)
         case .paths: TracePanel(ws: ws, traces: ws.traces)
-        case .outline: OutlinePanel(ws: ws)
-        case .bookmarks: BookmarksPanel(ws: ws)
-        case .problems: ProblemsPanel(ws: ws)
         }
     }
 }
 
+/// Source tag shown only when an answer comes from something weaker than a language server.
 struct WeakSourceTag: View {
     let source: IntelSource?
     var body: some View {
@@ -627,49 +598,6 @@ struct RelatedGroupSection: View {
     }
 }
 
-/// Code Paths and Bookmarks as one line each while the context pane is showing.
-struct CollapsedRows: View {
-    @Bindable var ws: Workspace
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text("Code Paths").font(.caption.weight(.semibold)).frame(width: 78, alignment: .leading)
-                if ws.traces.traces.isEmpty {
-                    Text("none").font(.caption).foregroundStyle(.tertiary)
-                } else {
-                    Button { ws.inspectorPane = .paths } label: {
-                        Text(ws.traces.active?.title ?? "\(ws.traces.traces.count) paths")
-                            .lineLimit(1).truncationMode(.tail)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(Color.accentColor).font(.caption)
-                    .help(ws.traces.active?.title ?? "")
-                    .layoutPriority(-1)
-                }
-                Spacer(minLength: 4)
-                HStack(spacing: 6) {
-                    Button("New from cursor") { ws.newCodePath(fromCursor: true) }.disabled(ws.document == nil)
-                    Text("·").foregroundStyle(.tertiary)
-                    Button("Generate") { ws.inspectorPane = .paths; ws.showGenerateTrace = true }
-                }
-                .fixedSize()
-            }
-            HStack(spacing: 6) {
-                Text("Bookmarks").font(.caption.weight(.semibold)).frame(width: 78, alignment: .leading)
-                if ws.bookmarks.items.isEmpty {
-                    Text("none").font(.caption).foregroundStyle(.tertiary)
-                } else {
-                    Button("\(ws.bookmarks.items.count)") { ws.inspectorPane = .bookmarks }.buttonStyle(.link).font(.caption)
-                }
-                Spacer()
-                KeyCap("⇧⌘B"); Text("add").font(.caption).foregroundStyle(.tertiary)
-            }
-        }
-        .buttonStyle(.link).font(.caption)
-        .padding(.horizontal, 12).padding(.vertical, 6)
-    }
-}
-
 /// Where the Context pane's answers came from, stated once. Under the other panes it gives only the
 /// language server's state and the index's.
 struct ProvenanceFooter: View {
@@ -730,7 +658,8 @@ struct TracePanel: View {
             if let t = traces.active {
                 if t.origin == .claude, let q = t.question { generatedBox(t, q) }
                 if t.steps.isEmpty {
-                    PaneHint("No steps yet. Put the cursor where the path starts and press Add step (⇧⌘T). Follow calls with ⌘-click and add each place that matters.")
+                    PaneHint(t.isMarks ? "No marks. Press ⇧⌘B or double-click the gutter to mark a line."
+                             : "No steps yet. Put the cursor where the path starts and press Add step (⇧⌘T). Follow calls with ⌘-click and add each place that matters.")
                     Spacer()
                 } else {
                     stepList(t)
@@ -742,8 +671,8 @@ struct TracePanel: View {
                     List(traces.traces) { t in
                         Button { traces.activeID = t.id; traces.currentStep = nil } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Image(systemName: t.origin == .claude ? "sparkles" : "point.topleft.down.to.point.bottomright.curvepath")
-                                    .font(.caption).foregroundStyle(Tint.claude)
+                                Image(systemName: t.origin == .claude ? "sparkles" : t.isMarks ? "bookmark" : "point.topleft.down.to.point.bottomright.curvepath")
+                                    .font(.caption).foregroundStyle(t.origin == .claude ? Tint.claude : Tint.path)
                                 Text(t.title).lineLimit(2)
                                 Spacer(minLength: 4)
                                 Text(verbatim: "\(t.steps.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -871,7 +800,7 @@ struct TracePanel: View {
             List {
                 ForEach(Array(t.steps.enumerated()), id: \.element.id) { i, step in
                     VStack(alignment: .leading, spacing: 0) {
-                        TraceStepRow(ws: ws, step: step, index: i, current: traces.currentStep == i)
+                        TraceStepRow(ws: ws, step: step, index: i, current: traces.currentStep == i, key: t.isMarks ? Marks.key(i) : nil)
                             .contentShape(Rectangle())
                             .onTapGesture { ws.playStep(i) }
                         if i < connectors.count { ConnectorRow(ws: ws, connector: connectors[i]) }
@@ -960,6 +889,8 @@ struct TraceStepRow: View {
     let step: TraceStep
     let index: Int
     let current: Bool
+    /// The digit that goes to this step with ⌘, for the first ten marks.
+    var key: Character?
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -969,6 +900,7 @@ struct TraceStepRow: View {
                     Text(step.title).font(.codeName.weight(.semibold)).lineLimit(1).truncationMode(.middle)
                     if !step.verified { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(Tint.caution).help("Claude's location could not be matched to a symbol") }
                     Spacer(minLength: 0)
+                    if let key { KeyCap("⌘\(key)") }
                 }
                 if !step.note.isEmpty {
                     Text(step.note).font(.callout).lineLimit(current ? nil : 2).fixedSize(horizontal: false, vertical: true)
@@ -979,198 +911,5 @@ struct TraceStepRow: View {
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
         .background(current ? Tint.path.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-    }
-}
-
-struct OutlinePanel: View {
-    @Bindable var ws: Workspace
-    var body: some View {
-        if let d = ws.document {
-            List {
-                OutlineGroup(d.syntax.outline, children: \.childrenOrNil) { item in
-                    Button { ws.open(CodeLocation(path: d.path, range: item.nameRange)) } label: {
-                        HStack {
-                            Text(item.kind.symbolGlyph).font(.tagMono).foregroundStyle(Tint.info).frame(width: 26)
-                            Text(item.kind == .impl ? item.detail : item.name).font(.callout.monospaced()).lineLimit(1)
-                            if item.isTest { Tag("test", tint: ChangeTier.tests.color) }
-                            Spacer()
-                            Text(verbatim: item.lineCount > 1 ? "\(item.range.start.line + 1)–\(item.range.end.line + 1)" : "\(item.range.start.line + 1)")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
-                                .help("Lines \(item.range.start.line + 1) to \(item.range.end.line + 1), \(item.lineCount) line\(item.lineCount == 1 ? "" : "s")")
-                        }
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                }
-            }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-        } else {
-            PaneHint("Open a file to see its outline.")
-            Spacer()
-        }
-    }
-}
-
-extension OutlineItem { var childrenOrNil: [OutlineItem]? { children.isEmpty ? nil : children } }
-
-struct BookmarksPanel: View {
-    @Bindable var ws: Workspace
-    var body: some View {
-        if ws.bookmarks.items.isEmpty {
-            PaneHint("No bookmarks. Press ⇧⌘B or double-click the gutter to add one.")
-            Spacer()
-        } else {
-            List {
-                ForEach(Array(ws.bookmarks.items.enumerated()), id: \.element.id) { i, b in
-                    Button { ws.openBookmark(b) } label: {
-                        VStack(alignment: .leading, spacing: 1) {
-                            HStack {
-                                Text(b.title).font(.codeName)
-                                Spacer()
-                                if i < 10 { KeyCap("⌘\(i)") }
-                            }
-                            Text(verbatim: "\(b.location.path):\(b.location.displayLine)").font(.codeCaption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
-                            if !b.context.isEmpty { Text(b.context).font(.caption).foregroundStyle(.tertiary) }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .listRowSeparator(.hidden)
-                    .buttonStyle(.plain)
-                    .contextMenu { Button("Remove", role: .destructive) { ws.bookmarks.remove(b.id) } }
-                    .keyboardShortcut(i < 10 ? KeyboardShortcut(KeyEquivalent(Character("\(i)")), modifiers: .command) : nil)
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
-    }
-}
-
-struct ProblemsPanel: View {
-    @Bindable var ws: Workspace
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Button("Run cargo clippy") { ws.clippy.run() }
-                if case .running = ws.clippy.state { Button("Cancel") { ws.clippy.cancel() } }
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            if ws.clippy.diagnostics.isEmpty {
-                if case .done = ws.clippy.state { PaneHint("cargo clippy found no problems.") }
-                else { PaneHint("Diagnostics from cargo clippy appear here and in the gutter.") }
-                Spacer(minLength: 0)
-            } else {
-                List(ws.clippy.diagnostics) { d in
-                    Button { ws.open(d.location) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Image(systemName: d.level == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
-                                    .font(.caption).foregroundStyle(d.level == .error ? Tint.negative : Tint.caution)
-                                Text(d.message).font(.callout).lineLimit(2)
-                            }
-                            Text(verbatim: "\(d.location.path):\(d.location.displayLine)\(d.code.map { " · \($0)" } ?? "")")
-                                .font(.codeCaption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-            }
-        }
-    }
-}
-
-/// Unresolved threads first, then your drafts, then resolved ones; checks and reviewers below.
-struct ConversationPane: View {
-    @Bindable var ws: Workspace
-    @Bindable var review: ReviewSession
-    let pr: GitHubService.PullRequestDetails
-    @State private var showAll = false
-
-    var body: some View {
-        let open = pr.threads.filter { !$0.isResolved }
-        let resolved = pr.threads.filter(\.isResolved)
-        VStack(spacing: 0) {
-            HStack {
-                Picker("", selection: $showAll) {
-                    Text(verbatim: "Open \(open.count + review.pendingComments.count)").tag(false)
-                    Text(verbatim: "All \(pr.threads.count + review.pendingComments.count)").tag(true)
-                }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 170)
-                Spacer()
-                Button { Task { await review.refreshPullRequest() } } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.borderless)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            List {
-                ForEach(open) { t in threadRow(t) }
-                ForEach(review.pendingComments) { c in
-                    Button { ws.jump(to: c) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 5) {
-                                Tag("pending", tint: Tint.info)
-                                Text("You").font(.caption.weight(.semibold))
-                                Text(verbatim: c.path.lastPathComponent + ":" + String(c.line)).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                            }
-                            Text(c.body).font(.caption).lineLimit(2).foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                if showAll { ForEach(resolved) { t in threadRow(t).opacity(0.6) } }
-                else if !resolved.isEmpty {
-                    Button(resolved.count == 1 ? "1 resolved thread" : "\(resolved.count) resolved threads") { showAll = true }
-                        .buttonStyle(.link).font(.caption)
-                }
-                Section {
-                    let failed = pr.checks.filter(\.isFailure), pending = pr.checks.filter(\.isPending)
-                    HStack(spacing: 6) {
-                        Circle().fill(failed.isEmpty ? (pending.isEmpty ? Tint.positive : Tint.caution) : Tint.negative).frame(width: 7, height: 7)
-                        Text(verbatim: failed.isEmpty ? (pending.isEmpty ? "\(pr.checks.count) passed" : "\(pending.count) pending") : "\(failed.count) failing")
-                            .font(.caption)
-                        Text((failed.isEmpty ? pr.checks : failed).prefix(4).map(\.name).joined(separator: ", ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                } header: { Text("Checks").font(.caption.weight(.semibold)) }
-                Section {
-                    let latest = Dictionary(pr.reviews.map { ($0.author, $0.state) }, uniquingKeysWith: { _, b in b })
-                    if latest.isEmpty { Text("No reviews yet").font(.caption).foregroundStyle(.tertiary) }
-                    ForEach(latest.keys.sorted(), id: \.self) { a in
-                        HStack(spacing: 6) {
-                            Avatar(login: a, color: .gray).scaleEffect(0.8)
-                            Text(a == ws.github.login ? "You" : a).font(.caption)
-                            Text(latest[a]!.replacingOccurrences(of: "_", with: " ").lowercased()).font(.caption)
-                                .foregroundStyle(latest[a] == "APPROVED" ? Tint.positive : latest[a] == "CHANGES_REQUESTED" ? Tint.negative : .secondary)
-                        }
-                    }
-                } header: { Text("Reviewers").font(.caption.weight(.semibold)) }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
-    }
-
-    func threadRow(_ t: GitHubService.ReviewThread) -> some View {
-        Button { ws.showThread(t) } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Circle().fill(t.isResolved ? Color.secondary : Tint.caution).frame(width: 6, height: 6)
-                    Text(t.comments.first?.author ?? "").font(.caption.weight(.semibold))
-                    Text(verbatim: t.path.lastPathComponent + ":" + String(t.anchorLine ?? 0)).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(InlineThread.ago(t.comments.last?.createdAt ?? "")).font(.caption2).foregroundStyle(.tertiary)
-                }
-                Text(t.comments.first?.body ?? "").font(.caption).lineLimit(2).foregroundStyle(.secondary)
-                if t.comments.count > 1 { Text(verbatim: "\(t.comments.count - 1) replies").font(.caption2).foregroundStyle(.tertiary) }
-            }
-            .padding(.vertical, 2)
-            .background(ws.currentThreadID == t.id ? Color.accentColor.opacity(0.1) : .clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }

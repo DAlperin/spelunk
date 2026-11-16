@@ -243,7 +243,7 @@ Your own, following the template's examples:
 ## Attachments
 
 An `attach` rule adds a review artifact to matching hunks instead of setting a tier. Attachments
-appear in the change context pane for the selected hunk, and hunks that have one show a paperclip in
+appear in the Context tab's change context for the selected hunk, and hunks that have one show a paperclip in
 the list.
 
 ```scheme

@@ -222,7 +222,7 @@ struct MainToolbar: ToolbarContent {
             Button { ws.openAsk() } label: { Label("Ask", systemImage: "sparkles").labelStyle(.titleAndIcon) }.help("Ask Claude (⌘L)")
             Button { ws.addCurrentToTrace() } label: { Label("Trace", systemImage: "point.topleft.down.to.point.bottomright.curvepath").labelStyle(.titleAndIcon) }
                 .help("Add the cursor location to the code path (⇧⌘T)")
-            Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }.help("Toggle context pane")
+            Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }.help("Toggle the inspector")
         }
     }
 }
@@ -431,10 +431,7 @@ struct BreadcrumbBar: View {
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
                     Text(String(c)).foregroundStyle(.secondary)
                 }
-                if let line = ws.cursor?.line, let item = d.syntax.enclosingItem(line: line) {
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
-                    Text(item.qualifiedName).fontWeight(.medium)
-                }
+                OutlineCrumb(ws: ws, document: d)
             }
             Spacer()
             if ws.document?.language == .markdown {
@@ -616,7 +613,7 @@ struct StatusBar: View {
 
 }
 
-/// Clippy, the language server and the caret line: a view of its own, so the frequent changes it
+/// The problem count, the language server and the caret line: a view of its own, so the frequent changes it
 /// shows redraw only this part of the status bar.
 struct StatusIndicators: View {
     @Bindable var ws: Workspace
@@ -624,7 +621,7 @@ struct StatusIndicators: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            clippyStatus
+            if ws.clippy.state != .idle || ws.document?.language == .rust { ProblemsStatus(ws: ws) }
             Button { showIndex.toggle() } label: {
                 HStack(spacing: 4) {
                     if ws.document.map({ ws.server(for: $0.path) != nil }) ?? true {
@@ -646,21 +643,6 @@ struct StatusIndicators: View {
             }
             if let r = ws.removedLineAtCaret { Text(verbatim: "Removed line \(r)").foregroundStyle(Tint.negative) }
             else if let c = ws.cursor { Text(verbatim: "Line \(c.line + 1)").foregroundStyle(.secondary) }
-        }
-    }
-
-    @ViewBuilder var clippyStatus: some View {
-        switch ws.clippy.state {
-        case .idle: EmptyView()
-        case .running(let s):
-            HStack(spacing: 4) { ProgressView().controlSize(.mini); Text(verbatim: "clippy: \(s)").lineLimit(1).frame(maxWidth: 220) }
-        case .done:
-            let errs = ws.clippy.diagnostics.filter { $0.level == .error }.count
-            let warns = ws.clippy.diagnostics.count - errs
-            Label("\(errs) \(warns)", systemImage: errs > 0 ? "xmark.octagon" : "exclamationmark.triangle")
-                .foregroundStyle(errs > 0 ? Tint.negative : .secondary)
-                .help("cargo clippy: \(errs) errors, \(warns) warnings")
-        case .failed(let e): Text("clippy failed").foregroundStyle(Tint.negative).help(e)
         }
     }
 
@@ -692,7 +674,7 @@ struct IndexPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Code Intelligence").font(.headline)
-            Text("Navigation asks providers in order of precision and falls back when one cannot answer. Each result in the context pane shows which provider produced it.")
+            Text("Navigation asks providers in order of precision and falls back when one cannot answer. Each result in the Context tab shows which provider produced it.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Divider()
             ForEach(ws.servers, id: \.spec.name) { srv in

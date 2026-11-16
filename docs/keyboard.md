@@ -22,24 +22,24 @@ These work in any repository window.
 | ⇧⌘T | Add Location to Code Path | Code Paths |
 | ⌥] or ⌥⌘↓ | Next Step of the active code path | Code Paths |
 | ⌥[ or ⌥⌘↑ | Previous Step of the active code path | Code Paths |
-| ⇧⌘B | Toggle Bookmark at the cursor line | Code Paths |
+| ⇧⌘B | Toggle Mark at the cursor line (adds it to the Marks code path, or takes it out) | Code Paths |
 | ⇧⌘M | Show Markdown Preview / Show Markdown Source (a markdown file is open) | View |
 | ⌥⌘W | Close Review, Back to Working Copy | Review |
 | ⌥⌘P | Hide Diff / Show Diff (Plain, or back to the last diff mode) | Review |
 | ⌘J | Next Hunk | Review |
 | ⇧⌘J | Previous Hunk | Review |
 | ⇧⌘V | Mark Hunk Viewed (toggles, then moves to the next hunk) | Review |
-| ⌘L | Ask… (opens the Claude pane with the question field focused) | Claude |
+| ⌘L | Ask… (opens the Claude tab with the question field focused) | Claude |
 
 Other shortcuts outside the menu bar:
 
 | Shortcut | Where | Action |
 |---|---|---|
 | ⌃1 … ⌃9 | Review menu in the toolbar | Show the open review at that position (the working copy is first) |
-| ⌘0 … ⌘9 | Bookmarks pane, while it is showing | Open the first ten bookmarks |
+| ⌘1 … ⌘9, ⌘0 | While Marks is the open code path | Go to its first nine marks, and the tenth |
 | Press and hold | Back button in the toolbar | List the trail of recent places; choose one to return to it, or keep them as a code path |
 | ⌘-click | Code view | Go to definition |
-| Double-click | Gutter | Toggle a bookmark on that line |
+| Double-click | Gutter | Toggle a mark on that line |
 
 ## Moving between panes
 
@@ -76,7 +76,7 @@ Letters are case-insensitive except J.
 | N | Next pull request thread (unresolved threads first) |
 | P | Previous pull request thread |
 | R | Resolve or unresolve the current thread |
-| Esc | Return the context pane to the selected hunk after looking at a symbol |
+| Esc | Return the Context tab to the selected hunk after looking at a symbol |
 
 ## Editors and sheets
 
@@ -87,8 +87,8 @@ Letters are case-insensitive except J.
 | ⌥⌘↩ | Inline comment composer | Post the comment now, outside a review |
 | Esc | Inline comment composer | Discard the draft |
 | ⇧⌘↩ | Pending review bar | Submit… (opens the confirmation) |
-| ⌘↩ | Claude pane | Ask |
-| ⇧⌘↩ | Claude pane | Trace (turn the question into a code path) |
+| ⌘↩ | Claude tab | Ask |
+| ⇧⌘↩ | Claude tab | Trace (turn the question into a code path) |
 | ↩, Esc | Code path note (in the banner above the editor) | Stop editing the note and return to the code |
 | ↩, Esc | New Rule from Description | Add Rule, Cancel |
 
@@ -139,7 +139,12 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Show Markdown Preview / Show Markdown Source | ⇧⌘M | a markdown file is open |
 | Next Commit in Review, Previous Commit in Review, Review All Commits Together | | the review range has more than one commit |
 | New Review Rule from Description… | | always |
-| Toggle Bookmark | ⇧⌘B | a file is open |
+| Toggle Mark | ⇧⌘B | a file is open |
+| Show Marks | | there is at least one mark |
+| Show Outline | | the open file has an outline |
+| Show Problems | | always |
+| Show Review Threads | | the review has a pull request |
+| Show Context, Show Code Paths | | always (the inspector's tabs; Ask Claude… shows the third) |
 | Copy File Path | | a file is open (copies `path:line`) |
 | Copy GitHub Link, Open on GitHub | | a file is open and the repository has git |
 | Reveal File in Finder | | a file is open |
@@ -231,7 +236,7 @@ The leader is the space bar.
 | Space `v` | Toggle viewed on the selected hunk, then go to the next unviewed important hunk |
 | Space `c` | Draft a review comment |
 | Space `r` | Resolve or unresolve the current thread |
-| Space `a` | Open the Claude pane to ask a question |
+| Space `a` | Open the Claude tab to ask a question |
 | Space `p` | Add the cursor location to the code path |
 
 An unknown key after `g`, `z`, `]`, `[` or space beeps.

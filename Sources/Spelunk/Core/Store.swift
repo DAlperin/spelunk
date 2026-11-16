@@ -10,7 +10,7 @@ import SQLite3
 ///   resolved review identity (a PR number, a jj change id, a commit), never by a relative name.
 /// - `drafts`: pending review comments, stamped with the pull request and commit they were written for.
 /// - `jobs`: finished Claude asks and traces.
-/// - `items`: code paths and bookmarks, one row each, ordered by position.
+/// - `items`: code paths, one row each, ordered by position.
 actor Store {
     private var db: OpaquePointer?
     let url: URL

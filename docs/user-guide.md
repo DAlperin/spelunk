@@ -48,9 +48,14 @@ SCIP index if there is one, starts the working-copy review, and opens `README.md
   open: Working copy (the file on disk), After (as a review has it, with its commit) in green, or
   Before in red. Its menu switches to the file's other versions. When a fixed review is active and
   the file open is the working copy's, the chip turns orange and reads "not <review>'s version".
-- The context pane on the right (toggle it with the rightmost toolbar button) follows what you are
-  doing. Its Panes menu switches between Context, Claude, Conversation, Code Paths, Outline,
-  Bookmarks and Problems.
+- The inspector on the right (toggle it with the rightmost toolbar button) has three tabs, always
+  visible. Context follows what you are doing: the symbol under the cursor, or the selected hunk.
+  Paths holds the code paths. Claude holds your questions and their answers. Each tab says when it
+  has something: Context shows a dot when its subject changed while another tab was showing, Paths
+  shows how many code paths there are and a dot when one is new, and Claude shows how many runs are
+  going, or how many finished since you last looked.
+- The file's outline opens from the last item of the breadcrumb bar, and cargo clippy's problems
+  from the status bar.
 - The toolbar has Back (hold it for the trail of places you have been) and Forward, a repository menu (restart the language server, run cargo
   clippy, generate the SCIP index, reveal in Finder), the review menu, the diff mode picker while a
   reviewed file is open, and Ask and Trace buttons.
@@ -121,9 +126,9 @@ own, Rebase onto It (`jj rebase -b @ -d <bookmark>`), which moves them there.
 `:42` jumps within the open file, `@name` lists symbols in the open file, and `#name` searches
 workspace symbols. ⇧⌘K opens the command palette, which lists every action in the app.
 
-### The context pane
+### The Context tab
 
-Click a symbol to load it into the context pane: its kind, definition, signature and docs, callers
+Click a symbol to load it into the inspector's Context tab: its kind, definition, signature and docs, callers
 (expandable up to entry points), callees in call order, implementations, references, and mentions in
 files of other languages. Test callers are hidden until you show them. Click any entry to go there.
 Pin keeps the current symbol while you click elsewhere.
@@ -146,7 +151,7 @@ Forward. "Keep the Last N as a Code Path" at the bottom of the menu makes a new 
 listed places, oldest first, and opens it on its last step, which is where you are. The same
 command is Code Paths › Keep Trail as Code Path, and "Keep Trail as Code Path" in the palette.
 
-The editor's context menu also has Show Callers, Show Callees, code path and bookmark commands,
+The editor's context menu also has Show Callers, Show Callees, code path and mark commands,
 "Add Review Comment…" when the review has a pull request, "Ask Claude About This…", and "Generate
 Code Path for … with Claude".
 
@@ -158,9 +163,11 @@ no card. Turn hover off or change the delay (0.6 s by default) in Settings › E
 
 ### Outline
 
-The Outline pane lists the items of the open file from its tree-sitter parse, with their line
-counts and test items marked. Click one to go there. In the file palette, `@name` searches the same
-items.
+The last item of the breadcrumb bar names the item the cursor is in (or reads "Outline" when it is
+in none). Click it, or run "Show Outline" from the palette, for the open file's items from its
+tree-sitter parse, nested as they are in the file, with their line ranges and test items marked. The
+item the cursor is in is highlighted. Type to filter by name and press Return for the first match,
+or click an item to go there. In the file palette, `@name` searches the same items.
 
 ### Minimap
 
@@ -244,7 +251,7 @@ Navigation asks the most precise provider available and falls back when it canno
 When the open file is not the working copy (a review's Before or After), the status bar says where
 answers come from: "answers from the working copy" in orange when the working copy's intelligence
 answers at the matching place, which can differ from the code on screen, or "answers from the review
-head" once the review's own rust-analyzer is running. The context pane's footer adds "about the
+head" once the review's own rust-analyzer is running. The Context tab's footer adds "about the
 working copy's code" in the same case. Any fixed review with Rust files offers "Index head" in its
 header to start that rust-analyzer.
 
@@ -255,20 +262,22 @@ Every answer carries its source. Results from anything below a language server h
 SCIP (it may trail the working copy), tree-sitter (types are not resolved), or text search (it may
 include false matches). Hover the tag for the caveat.
 
-Click the provider status in the status bar, or Details in the context pane footer, to see each
+Click the provider status in the status bar, or Details in the inspector's footer, to see each
 provider's state. From there you can start, restart or stop a language server, generate or reindex
 the SCIP index (generation is never automatic), reveal the index cache, and set the extra arguments
 for `cargo clippy` (default `--workspace`).
 
-`cargo clippy` runs on request (palette, repository menu or that popover). Its diagnostics show as
-dots in the gutter and in the Problems pane.
+`cargo clippy` runs on request (palette, repository menu, that popover, or the Problems popover).
+Its diagnostics show as dots in the gutter. The status bar shows "Problems" while a Rust file is
+open, and the count once clippy has run; click it for the list, each a link to its place, with the
+Run cargo clippy button. "Show Problems" in the palette opens the same list.
 
 rust-analyzer starts when a Rust repository opens. sourcekit-lsp starts the first time a Swift file
 is opened. Each server keeps a limited number of files open (24 by default). Binary paths can be
 set in Settings › Code Intelligence; otherwise Spelunk looks on `PATH`, then (for rust-analyzer) in
 Zed's and VS Code's installs and Homebrew, and (for sourcekit-lsp) through `xcrun`.
 
-## Code paths and bookmarks
+## Code paths and marks
 
 A code path is a named, ordered list of locations with a note on each: how a request flows, how a
 value is built, where a bug travels. Paths are kept per repository.
@@ -281,21 +290,21 @@ value is built, where a bug travels. Paths are kept per repository.
   created.
 - Each step remembers how you got there: go to definition, reference, called from, calls,
   implementation, or added by hand. Navigating never adds steps on its own.
-- New paths come from the Code Paths pane's menu or the palette: New Code Path, New Code Path from
+- New paths come from the Paths tab's menu or the palette: New Code Path, New Code Path from
   Cursor, or Generate with Claude….
 - A path can also be made after the fact: hold the Back button and choose "Keep the Last N as a
   Code Path" (see [Go to definition, back and forward](#go-to-definition-back-and-forward)). Each
   step keeps how its place was reached, and consecutive places on the same line count once.
-- In the Code Paths pane, click a step to go to it. Right-click any step to edit its note, move it
-  up or down, set its location to the cursor, or remove it. The path menu at the top of the pane
+- In the Paths tab, click a step to go to it. Right-click any step to edit its note, move it
+  up or down, set its location to the cursor, or remove it. The path menu at the top of the tab
   also has Rename…, Duplicate and Delete.
 
-Creating a path, adding a step and going to a step leave the context pane on whatever it shows, so
+Creating a path, adding a step and going to a step leave the inspector on whatever tab it shows, so
 a symbol's callers stay in view while you collect steps.
 
 ### Following a path
 
-No path is open until you pick one, from the Code Paths pane or its menu. While one is open, a
+No path is open until you pick one, from the Paths tab or its menu. While one is open, a
 banner above the editor shows it:
 
 - The path's steps are a strip of numbered dots, with the current one filled. Click a dot to go to
@@ -305,20 +314,19 @@ banner above the editor shows it:
   its note as a text field. Type to change the note; Return or Esc hands the keyboard back to the
   code.
 - "+ here" adds the cursor location after the current step. The arrows, or ⌥] and ⌥[ (⌥⌘↓ and
-  ⌥⌘↑), move to the next and previous step. Clicking the path's name shows it in the Code Paths
-  pane.
-- The × in the banner or the pane, or Code Paths › Close Code Path, closes the path and clears its
+  ⌥⌘↑), move to the next and previous step. Clicking the path's name shows it in the Paths tab.
+- The × in the banner or the Paths tab, or Code Paths › Close Code Path, closes the path and clears its
   marks from the editor and the file tree.
 
 Steps are numbered in the gutter, and a "→ step N" marker follows a call site that leads to another
 step. Between steps, Spelunk looks for a call from one step's function to the next; a hop where it
 finds none (a channel, a trait object, an async boundary) is marked inferred.
 
-"Share as Markdown" in the pane, or "Copy Code Path as Markdown" in the palette, copies the path.
+"Share as Markdown" in the Paths tab, or "Copy Code Path as Markdown" in the palette, copies the path.
 
 ### When the code changes
 
-Steps and bookmarks in the working copy remember the item they are in, their line and the lines
+Steps in the working copy, marks included, remember the item they are in, their line and the lines
 around it. When their file opens, and again when you visit one, Spelunk checks the file: if the
 saved line has moved (code added above it, functions reordered), the step moves with it, searched
 for inside its item first and then in the whole file. If the line itself changed, the step keeps its
@@ -343,7 +351,7 @@ not found in the named file are marked unverified.
 
 ### Paths from Claude
 
-Generate with Claude… (also the Claude pane's Trace button, ⇧⌘↩) turns a question into a path,
+Generate with Claude… (also the Claude tab's Trace button, ⇧⌘↩) turns a question into a path,
 anchored at the cursor if you leave that checked. Claude is asked to verify every step in the code,
 to say which branch the path takes where the route depends on a condition, and to keep direct calls
 apart from dispatch, callbacks, channels and spawned tasks. Notes of steps reached some other way
@@ -351,14 +359,21 @@ than a direct call start with how: `[dispatch]`, `[callback]`, `[channel]`, `[sp
 `[inferred]` (a connection Claude believes in but could not see), or `[boundary]` (the last verified
 call before code it cannot read). Steps are matched against the parsed files to fix their line
 numbers; a step that cannot be matched to a symbol is marked unverified. A finished path
-does not move the editor; open it from its card in the Claude pane or from the path picker. Refine…
+does not move the editor; open it from its card in the Claude tab or from the path picker. Refine…
 and Regenerate start a new run from the same question.
 
-### Bookmarks
+### Marks
 
-⇧⌘B or a double-click in the gutter toggles a bookmark on the cursor line. The Bookmarks pane lists
-them with the review or revision they were made in; while it is open, ⌘0 to ⌘9 jump to the first
-ten. Right-click to remove one.
+⇧⌘B or a double-click in the gutter marks the cursor line, or removes the mark on it; the gutter
+shows a bar beside a marked line. Marks are the steps of a code path named Marks, kept per
+repository in the order you add them. Marking a line does not open that path or change the
+inspector's tab; the status bar says how many marks there are.
+
+Open Marks from the Paths tab's list, Code Paths › Show Marks, or "Show Marks" in the palette. It
+behaves like any code path: the banner shows its steps and the current one's note, and steps can be
+reordered, renamed or removed in the Paths tab. While Marks is the open path, ⌘1 to ⌘9 go to its
+first nine marks and ⌘0 to the tenth. Bookmarks made by earlier versions become marks the first
+time the repository opens, with the review or revision each was made in as its note.
 
 ## Reviewing
 
@@ -451,7 +466,7 @@ you reopen a review, the last result is shown immediately while it refreshes.
 A local review (the working copy, a jj change or a git branch) looks for an open pull request whose
 head branch is one of the reviewed revision's local jj bookmarks, or the git branch name. When it
 finds one, the review header shows the pull request, and the review gets the PR's threads, checks,
-the Conversation pane and the comment composer, while the diff is still computed locally. Threads
+the review list's Threads mode and the comment composer, while the diff is still computed locally. Threads
 anchor to the PR's pushed head, so their line numbers may not match a local change that is ahead of
 it until you push.
 
@@ -468,16 +483,17 @@ Each hunk is sorted into a tier by the [review rules](rules.md):
 | Tests | test files and `#[cfg(test)]` / `#[test]` regions |
 | Mechanical | formatting-only and comment-wording changes, imports, complete renames, lockfiles, generated files |
 
-The list has two modes. Importance lists the Critical, Behavior and Plumbing tiers, then a "Low
+The list has two modes for hunks, and a third, Threads, when the review has a pull request (see
+[Comments, threads and submitting a review](#comments-threads-and-submitting-a-review)). Importance lists the Critical, Behavior and Plumbing tiers, then a "Low
 signal" box holding Docs, Tests and Mechanical hunks, which you can mark viewed together. Files lists
 files ordered by their most important hunk. The importance bar and the "x/y important reviewed"
 count above the list cover the important tiers only; a review with nothing important says so instead.
 
 The strip above the editor shows the selected hunk's tier, enclosing item, size and summary; hover
-the summary to see which rule decided it and what Claude said. In the context pane, the change
+the summary to see which rule decided it and what Claude said. In the Context tab, the change
 context shows why the hunk got its tier, the callers of the item it changes, the remaining callers
 of functions whose calls it removes, the tests that reach it, its attachments, and other hunks in
-its group. Esc returns the pane to the hunk after you click a symbol.
+its group. Esc returns the tab to the hunk after you click a symbol.
 
 ### Groups
 
@@ -507,8 +523,8 @@ Settings › Review, or run it from Triage › Classify New Hunks Now.
 Deep triage (Triage › Deep Triage with Claude, or "Triage Review with Claude" in the palette) runs
 the Review triage model (`opus` by default) in a checkout of the change's head with read-only tools.
 It re-checks every hunk, can change any tier, writes a summary for each hunk and an overview of the
-change, and proposes a reading order that the list then follows. The overview appears in the change
-context pane and is marked "(before latest edits)" once the diff changes.
+change, and proposes a reading order that the list then follows. The overview appears in the Context
+tab's change context and is marked "(before latest edits)" once the diff changes.
 
 A sparkle on a hunk means Claude put it in a different tier than the rules did (one sparkle for
 the quick pass, several for deep triage); its tooltip gives both tiers and Claude's reason.
@@ -517,7 +533,7 @@ the quick pass, several for deep triage); its tooltip gives both tiers and Claud
 
 Rules can attach extra material to matching hunks: a command's output or files (a plot, a rendered
 component), or a Claude answer with findings, examples and suggested actions. Attachments appear in
-the change context pane. See [rules.md](rules.md#attachments).
+the Context tab's change context. See [rules.md](rules.md#attachments).
 
 ### Commit-by-commit review
 
@@ -566,8 +582,10 @@ Comments go to a GitHub pull request, so they need a PR review or a linked PR.
 
 Existing threads show under their lines in the editor and as speech bubbles in the gutter (orange
 for unresolved). N and P (or `]t` and `[t` in vim mode) move between threads, unresolved first; R
-resolves or unresolves the current one. The Conversation pane lists every thread with Reply and
-Resolve buttons, plus checks and reviewers. Spelunk writes to GitHub only from these explicit
+resolves or unresolves the current one. The review list's Threads mode (the third choice above the
+list, the Threads link in the pull request line of the review header, or "Show Review Threads" in
+the palette) lists unresolved threads, then your pending comments, then resolved threads, with the
+checks and reviewers below and the account you post as at the foot. Click a thread to go to it. Spelunk writes to GitHub only from these explicit
 actions.
 
 ### Checking out a change
@@ -608,7 +626,7 @@ since they often run in a checkout of someone else's change.
 | `claude` attachments | Attachments (`sonnet`) | Read, Grep, Glob |
 
 Each feature's model and effort can be set in Settings › Claude or from the small picker next to the
-feature (in the Claude pane, the Triage menu and the rule writer). Aliases (`fable`, `opus`,
+feature (in the Claude tab, the Triage menu and the rule writer). Aliases (`fable`, `opus`,
 `sonnet`, `haiku`) resolve to the latest model in each family; full model names also work. Efforts
 are `low`, `medium`, `high`, `xhigh` and `max`.
 
@@ -617,16 +635,16 @@ change's head and can read the change's full diff, so answers refer to that vers
 
 ### Ask
 
-⌘L, the toolbar's Ask button, or Space a in vim mode opens the Claude pane with the question field
+⌘L, the toolbar's Ask button, or Space a in vim mode opens the Claude tab with the question field
 focused. Leave the location checkbox ticked to tell Claude where you are looking. Ask (⌘↩) answers
 in prose with clickable `path:line` citations; Trace (⇧⌘↩) turns the question into a code path.
 
 ### The job list
 
-Every ask and trace is a card in the Claude pane, newest first, with its progress (the tools it is
+Every ask and trace is a card in the Claude tab, newest first, with its progress (the tools it is
 using), cost and time. Any number can be started; at most four Claude sessions run at once (Settings
-› Claude › Runs), and the rest wait. The status bar shows how many are running and how many finished
-while the pane was not showing. A card's menu has Run Again, Copy Answer and Remove; Clear finished
+› Claude › Runs), and the rest wait. The Claude tab and the status bar show how many are running and how many
+finished while the tab was not showing. A card's menu has Run Again, Copy Answer and Remove; Clear finished
 removes all finished cards.
 
 ### Caching

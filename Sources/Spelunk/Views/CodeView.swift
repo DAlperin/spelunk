@@ -142,7 +142,7 @@ struct CodeView: NSViewRepresentable {
         c.currentStepLine = ws.traces.currentStep.flatMap { i in ws.traces.active?.steps[safe: i] }.flatMap { $0.location.path == document.path ? $0.location.line : nil }
         tv.needsDisplay = true
         c.traceLines = secondary ? [] : Set((ws.traces.active?.steps ?? []).filter { $0.location.path == document.path }.map(\.location.line))
-        c.bookmarkedLines = secondary ? [] : Set(ws.bookmarks.items.filter { $0.location.path == document.path }.map(\.location.line))
+        c.bookmarkedLines = secondary ? [] : Set((ws.traces.marks?.steps ?? []).filter { $0.location.path == document.path && ($0.location.version ?? .workingCopy) == document.version }.map(\.location.line))
         c.commentLines = secondary ? [:] : ws.commentLines(for: document)
         if secondary {
             c.applyBackgrounds(selection: nil, highlights: [])
@@ -599,7 +599,7 @@ struct CodeView: NSViewRepresentable {
             }
             item("Add to Code Path") { [ws] in ws.addCurrentToTrace() }
             item("New Code Path from Here") { [ws] in ws.newCodePath(fromCursor: true) }
-            item("Toggle Bookmark") { [ws] in ws.toggleBookmark() }
+            item("Toggle Mark") { [ws] in ws.toggleMark() }
             if ws.review?.pullRequest != nil {
                 item("Add Review Comment…") { [ws] in ws.draftComment() }
             }
@@ -810,7 +810,7 @@ final class SourceTextView: NSTextView {
     }
 }
 
-/// Line numbers plus markers: diff (+/-), diagnostics, trace steps and bookmarks. Overlays the left
+/// Line numbers plus markers: diff (+/-), diagnostics, trace steps and marks. Overlays the left
 /// edge of the scroll view, which reserves the space with a content inset.
 final class GutterView: NSView {
     weak var textView: NSTextView?
@@ -959,7 +959,7 @@ final class GutterView: NSView {
                 return
             }
             c.ws.cursor = SourcePos(line: line, col: 0)
-            if event.clickCount == 2 { c.ws.toggleBookmark() }
+            if event.clickCount == 2 { c.ws.toggleMark() }
             needsDisplay = true
         }
     }

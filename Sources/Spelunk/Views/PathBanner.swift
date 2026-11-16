@@ -12,7 +12,7 @@ struct PathBanner: View {
             HStack(spacing: 8) {
                 Button { ws.showInspector = true; ws.inspectorPane = .paths } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                        Image(systemName: trace.isMarks ? "bookmark" : "point.topleft.down.to.point.bottomright.curvepath")
                         Text(trace.title).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.tail)
                     }
                     .foregroundStyle(Tint.path)
@@ -103,6 +103,7 @@ private struct StepStrip: View {
                             StepDot(number: i + 1, current: i == current, verified: step.verified, size: Self.dot)
                         }
                         .help(Self.help(step, number: i + 1))
+                        .keyboardShortcut(trace.isMarks ? Marks.key(i).map { KeyboardShortcut(KeyEquivalent($0), modifiers: .command) } : nil)
                         .id(step.id)
                     }
                 }

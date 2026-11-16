@@ -92,7 +92,8 @@ struct SpelunkApp: App {
                     ws.playStep((ws.traces.currentStep ?? 1) - 1)
                 }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
                 Divider()
-                Button("Toggle Bookmark") { model.workspace?.toggleBookmark() }.keyboardShortcut("b", modifiers: [.command, .shift])
+                Button("Toggle Mark") { model.workspace?.toggleMark() }.keyboardShortcut("b", modifiers: [.command, .shift])
+                Button("Show Marks") { model.workspace?.showMarks() }.disabled(model.workspace?.traces.marks == nil)
             }
             CommandMenu("Review") {
                 Button("Close Review, Back to Working Copy") { model.workspace?.closeActiveReview() }

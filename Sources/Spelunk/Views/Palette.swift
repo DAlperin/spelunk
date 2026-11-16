@@ -351,7 +351,14 @@ enum PaletteCommands {
         add("New Review Rule from Description…", nil, nil, icon: "wand.and.stars") { ws.showRuleWriter = true }
 
         // Navigation aids
-        add("Toggle Bookmark", nil, "⇧⌘B", icon: "bookmark", when: ws.document != nil) { ws.toggleBookmark() }
+        add("Toggle Mark", "Keep the cursor line in the Marks path, or take it out", "⇧⌘B", icon: "bookmark", when: ws.document != nil) { ws.toggleMark() }
+        add("Show Marks", nil, icon: "bookmark", when: ws.traces.marks != nil) { ws.showMarks() }
+        add("Show Outline", "The items in this file", icon: "list.bullet.indent", when: ws.document?.syntax.outline.isEmpty == false) { ws.showOutline = true }
+        add("Show Problems", "cargo clippy's diagnostics", icon: "exclamationmark.triangle") { ws.showProblems = true }
+        add("Show Review Threads", "The pull request's threads in the review list", icon: "bubble.left.and.bubble.right",
+            when: ws.review?.pullRequest != nil) { ws.review?.listMode = .threads; ws.sidebarTab = .changes }
+        add("Show Context", "The inspector's Context tab", icon: "sidebar.right") { ws.inspectorPane = .context; ws.showInspector = true }
+        add("Show Code Paths", "The inspector's Paths tab", icon: "point.topleft.down.to.point.bottomright.curvepath") { ws.inspectorPane = .paths; ws.showInspector = true }
         add("Copy File Path", ws.document?.path, icon: "doc.on.clipboard", when: ws.document != nil) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString("\(ws.document!.path):\((ws.cursor?.line ?? 0) + 1)", forType: .string)

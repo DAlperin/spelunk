@@ -112,9 +112,11 @@ final class ReviewSession {
     var pendingComments: [PendingComment] = []
     var githubError: String?
     let github: GitHubService?
-    enum ListMode: String, CaseIterable, Identifiable { case importance = "Importance", files = "Files"; var id: String { rawValue } }
+    /// What the review list shows: hunks by importance, hunks by file, or the pull request's threads.
+    enum ListMode: String, CaseIterable, Identifiable { case importance = "Importance", files = "Files", threads = "Threads"; var id: String { rawValue } }
+    /// The hunk modes are remembered across reviews; Threads belongs to the review it was chosen in.
     var listMode: ListMode = ListMode(rawValue: UserDefaults.standard.string(forKey: "review.listMode") ?? "") ?? .importance {
-        didSet { UserDefaults.standard.set(listMode.rawValue, forKey: "review.listMode") }
+        didSet { if listMode != .threads { UserDefaults.standard.set(listMode.rawValue, forKey: "review.listMode") } }
     }
     /// Commits in the review's range, oldest first (empty for a single commit).
     var rangeCommits: [RangeCommit] = []

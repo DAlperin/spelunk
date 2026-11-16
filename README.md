@@ -68,7 +68,7 @@ open dist/Spelunk.app --args -repo ~/path/to/repo
 
 1. Open a repository with ⌘O. Each repository gets its own window, and windows come back on relaunch.
 2. Press ⌘K to open a file, or browse the Files tab. Click a symbol to see its definition, callers
-   and references in the context pane; ⌘-click or ⇧⌘D goes to the definition, ⌘[ goes back.
+   and references in the inspector's Context tab; ⌘-click or ⇧⌘D goes to the definition, ⌘[ goes back.
 3. Press ⇧⌘T to add the cursor location to a code path.
 4. The Review tab always shows your working copy's changes. Press J and K to move between hunks and
    V to mark one viewed. Use the review menu in the toolbar to review a jj change, a git range or a
@@ -87,7 +87,7 @@ anything weaker than a language server carry a tag naming their source.
 | SCIP (`rust-analyzer scip`, cached per repository) | the same queries for Rust while rust-analyzer starts, or without it |
 | tree-sitter (bundled Rust grammar, installed grammars) | highlighting, outline, enclosing items, test regions, callees, change classification |
 | ripgrep | text search and name-based fallbacks |
-| `cargo clippy` | diagnostics in the gutter and the Problems pane |
+| `cargo clippy` | diagnostics in the gutter and the status bar's Problems list |
 | Claude (`claude` CLI) | questions, generated traces, review classification and triage, rule questions, attachments |
 
 ## Documentation

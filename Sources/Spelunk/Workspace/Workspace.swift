@@ -9,8 +9,9 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
 enum ContextFocus { case symbol, hunk }
 
+/// The inspector's tabs.
 enum InspectorPane: String, CaseIterable, Identifiable {
-    case context = "Context", claude = "Claude", conversation = "Conversation", paths = "Code Paths", outline = "Outline", bookmarks = "Bookmarks", problems = "Problems"
+    case context = "Context", paths = "Paths", claude = "Claude"
     var id: String { rawValue }
 }
 
@@ -108,6 +109,10 @@ final class Workspace {
     /// Keeps the current symbol in the context pane while you click elsewhere.
     var contextPinned = false
     var inspectorPane: InspectorPane = .context
+    /// The breadcrumb bar's outline popover is open.
+    var showOutline = false
+    /// The status bar's problems popover is open.
+    var showProblems = false
     var showGenerateTrace = false
     var showRuleWriter = false
     /// The vim mode and pending keys for the status bar; nil when vim navigation is off.
@@ -271,7 +276,6 @@ final class Workspace {
     let clippy: ClippyService
     let intel: IntelHub
     let traces: TraceStore
-    let bookmarks: BookmarkStore
     let github: GitHubService
     let scm: SCMService
     let search: SearchModel
@@ -287,7 +291,6 @@ final class Workspace {
         clippy = ClippyService(root: self.root)
         intel = IntelHub(root: self.root, ra: ra, servers: [ra, sourceKit, lean], scip: scip, docs: docs)
         traces = TraceStore(root: self.root)
-        bookmarks = BookmarkStore(root: self.root)
         github = GitHubService(root: self.root)
         scm = SCMService(root: self.root)
         search = SearchModel(root: self.root)
@@ -788,19 +791,6 @@ final class Workspace {
         if fromCursor { addCurrentToTrace() }
     }
 
-    func toggleBookmark() {
-        guard let d = document, let p = cursor else { return }
-        let item = d.syntax.enclosingItem(line: p.line)
-        let loc = CodeLocation(path: d.path, range: SourceRange(line: p.line, col: p.col), version: d.isWorkingCopy ? nil : d.version)
-        bookmarks.toggle(Bookmark(title: context?.name ?? item?.qualifiedName ?? d.path.lastPathComponent,
-                                  location: loc, context: reviewContextLabel, anchor: CodeAnchor.make(loc, in: d)))
-    }
-
-    var reviewContextLabel: String {
-        if let r = review { return r.target.label }
-        return vcs.kind == .none ? "" : (vcs.description.isEmpty ? vcs.revision : vcs.description)
-    }
-
     /// Puts the open code path away.
     func closeCodePath() {
         traces.close()
@@ -816,15 +806,6 @@ final class Workspace {
         if loc != step.location || anchor != step.anchor { traces.updateStep(step.id) { $0.location = loc; $0.anchor = anchor } }
         if !found { statusMessage = "\(step.title) is not where it was saved; showing its last known line" }
         open(loc, record: true, generation: gen)
-    }
-
-    func openBookmark(_ b: Bookmark) {
-        let (loc, anchor, found) = reanchored(b.location, b.anchor)
-        if loc != b.location || anchor != b.anchor {
-            bookmarks.updateAll { if $0.id == b.id { $0.location = loc; $0.anchor = anchor } }
-        }
-        if !found { statusMessage = "\(b.title) is not where it was saved; showing its last known line" }
-        open(loc)
     }
 
     /// A saved working-copy location checked against its file's current text: where it is now, a
@@ -843,19 +824,13 @@ final class Workspace {
         }
     }
 
-    /// Moves every saved step and bookmark in this file to where its code is now.
+    /// Moves every saved step in this file to where its code is now.
     func reanchor(in doc: SourceDocument) {
         traces.updateAllSteps { s in
             guard s.location.path == doc.path, s.location.isWorkingCopy else { return }
             let (loc, anchor, _) = reanchored(s.location, s.anchor, in: doc)
             s.location = loc
             s.anchor = anchor
-        }
-        bookmarks.updateAll { b in
-            guard b.location.path == doc.path, b.location.isWorkingCopy else { return }
-            let (loc, anchor, _) = reanchored(b.location, b.anchor, in: doc)
-            b.location = loc
-            b.anchor = anchor
         }
     }
 

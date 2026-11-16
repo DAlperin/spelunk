@@ -178,6 +178,8 @@ struct ChangesView: View {
                     switch review.listMode {
                     case .importance: tierList
                     case .files: fileList
+                    case .threads:
+                        if let pr = review.pullRequest { ReviewThreadsList(ws: ws, review: review, pr: pr) } else { tierList }
                     }
                 }
             }
@@ -225,7 +227,7 @@ struct ChangesView: View {
                             Text("local ahead of push").font(.caption).foregroundStyle(Tint.caution)
                                 .help("The pull request's comments anchor to the pushed head; lines may not match until you push.")
                         }
-                        Button("Conversation") { ws.inspectorPane = .conversation; ws.showInspector = true }.buttonStyle(.link).font(.caption)
+                        Button("Threads") { review.listMode = .threads }.buttonStyle(.link).font(.caption)
                     }
                     .noticeBox(Tint.positive, padding: 6)
                 }
@@ -252,9 +254,10 @@ struct ChangesView: View {
                     TriageMenu(ws: ws, review: review)
                 }
                 Picker("", selection: $review.listMode) {
-                    ForEach(ReviewSession.ListMode.allCases) { m in Text(m.rawValue).tag(m) }
+                    ForEach(ReviewSession.ListMode.allCases.filter { $0 != .threads || review.pullRequest != nil }) { m in Text(m.rawValue).tag(m) }
                 }
                 .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+                .id(review.pullRequest != nil)
             }
             if !review.ruleErrors.isEmpty {
                 Label(review.ruleErrors.count == 1 ? "1 rule error" : "\(review.ruleErrors.count) rule errors", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Tint.negative)
