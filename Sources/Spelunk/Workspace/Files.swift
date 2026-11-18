@@ -222,27 +222,67 @@ final class DocumentCache {
         return doc
     }
 
-    /// The documents for `paths`, reading and parsing those not cached or changed off the main thread.
+    /// The documents for `paths`. Files are checked, read and parsed off the main thread, several at a
+    /// time; a cached copy is reused while its file is unchanged. Only as many as the cache holds are
+    /// kept in it, and the rest are returned without being cached. Cancelling the calling task stops
+    /// the reading.
     @discardableResult
     func documents(_ paths: some Sequence<String>) async -> [String: SourceDocument] {
+        let files = Set(paths).map { p in DocumentCache.Pending(path: p, url: url(for: p), cachedAt: cache[p]?.0) }
+        guard !files.isEmpty else { return [:] }
+        let stop = StopFlag()
+        let work = Task.detached(priority: .userInitiated) { Self.load(files, stop: stop) }
+        let loaded = await withTaskCancellationHandler { await work.value } onCancel: { stop.set() }
         var out: [String: SourceDocument] = [:]
-        var missing: [(String, URL)] = []
-        for p in Set(paths).prefix(Prefs.documentCacheSize) {
-            let u = url(for: p)
-            if let (t, d) = cache[p], t == Self.mtime(u) { touch(p); out[p] = d } else { missing.append((p, u)) }
-        }
-        guard !missing.isEmpty else { return out }
-        let loaded = await Task.detached(priority: .userInitiated) {
-            missing.compactMap { p, u -> (Date, SourceDocument)? in
-                let t = DocumentCache.mtime(u)
-                return DocumentCache.read(p, u).map { (t, $0) }
+        var room = Prefs.documentCacheSize
+        for r in loaded {
+            switch r {
+            case .unchanged(let p):
+                if let d = cache[p]?.1 { touch(p); out[p] = d }
+            case .read(let t, let d):
+                if room > 0 { insert(d, mtime: t); room -= 1 }
+                out[d.path] = d
             }
-        }.value
-        for (t, d) in loaded {
-            if cache[d.path]?.0 != t { insert(d, mtime: t) }
-            out[d.path] = cache[d.path]?.1 ?? d
         }
         return out
+    }
+
+    struct Pending: Sendable {
+        var path: String
+        var url: URL
+        /// The modification date of the cached copy, if there is one.
+        var cachedAt: Date?
+    }
+
+    enum Loaded: Sendable {
+        case unchanged(String)
+        case read(Date, SourceDocument)
+    }
+
+    final class StopFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stopped = false
+        func set() { lock.withLock { stopped = true } }
+        var isSet: Bool { lock.withLock { stopped } }
+    }
+
+    private final class Results: @unchecked Sendable {
+        private let lock = NSLock()
+        private var items: [Loaded?]
+        init(count: Int) { items = Array(repeating: nil, count: count) }
+        func set(_ i: Int, _ r: Loaded) { lock.withLock { items[i] = r } }
+        var all: [Loaded] { lock.withLock { items.compactMap { $0 } } }
+    }
+
+    nonisolated private static func load(_ files: [Pending], stop: StopFlag) -> [Loaded] {
+        let results = Results(count: files.count)
+        DispatchQueue.concurrentPerform(iterations: files.count) { i in
+            if stop.isSet { return }
+            let f = files[i]
+            let t = mtime(f.url)
+            if let r: Loaded = t == f.cachedAt ? .unchanged(f.path) : read(f.path, f.url).map({ .read(t, $0) }) { results.set(i, r) }
+        }
+        return results.all
     }
 
     private func insert(_ doc: SourceDocument, mtime: Date) {

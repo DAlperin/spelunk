@@ -189,7 +189,9 @@ final class IntelHub {
         // may not know yet, so only then fall back.
         if let srv = usable(path), let r = try? await srv.references(path: path, at: p), !r.isEmpty || srv.isWarm {
             let defs = Set((try? await srv.definition(path: path, at: p)) ?? [])
-            return (r.map { hit($0, isDef: defs.contains($0), source: srv.spec.source) }, srv.spec.source)
+            let found = await docs.documents(r.map(\.path))
+            if Task.isCancelled { return ([], srv.spec.source) }
+            return (r.map { hit($0, isDef: defs.contains($0), source: srv.spec.source, doc: found[$0.path]) }, srv.spec.source)
         }
         if Task.isCancelled { return ([], .rustAnalyzer) }
         if let hits = scipReferences(path: path, at: p) { return (hits, .scip) }
@@ -199,7 +201,8 @@ final class IntelHub {
         opts.globs = [searchProfile(path).glob]
         opts.limit = 500
         let matches = (try? await TextSearch.search(root: root, query: name, options: opts)) ?? []
-        return (matches.map { hit($0.location, isDef: false, source: .textSearch) }, .textSearch)
+        let found = await docs.documents(matches.map(\.location.path))
+        return (matches.map { hit($0.location, isDef: false, source: .textSearch, doc: found[$0.location.path]) }, .textSearch)
     }
 
     private func scipReferences(path: String, at p: SourcePos) -> [ReferenceHit]? {
@@ -208,8 +211,10 @@ final class IntelHub {
         return occs.isEmpty ? nil : occs.map { hit(scipLocation($0.path, $0.occ), isDef: $0.occ.isDefinition, source: .scip) }
     }
 
-    func hit(_ loc: CodeLocation, isDef: Bool, source: IntelSource) -> ReferenceHit {
-        let doc = docs.document(loc.path)
+    /// A reference row for `loc`, with its line and enclosing item from `doc` when given, or else
+    /// from the document cache.
+    func hit(_ loc: CodeLocation, isDef: Bool, source: IntelSource, doc preloaded: SourceDocument? = nil) -> ReferenceHit {
+        let doc = preloaded ?? docs.document(loc.path)
         let preview = doc?.lineText(loc.line).trimmingCharacters(in: .whitespaces) ?? ""
         let enclosing = doc?.syntax.enclosingItem(line: loc.line)?.qualifiedName
         return ReferenceHit(location: loc, preview: preview, isDefinition: isDef, enclosing: enclosing, source: source)
