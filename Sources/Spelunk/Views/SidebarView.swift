@@ -147,7 +147,7 @@ struct FileTreeView: View {
         let q = filter.lowercased()
         let scored: [(String, Int)] = ws.allFiles.compactMap { p in
             guard let s = Fuzzy.score(q, p.lowercased()) else { return nil }
-            return (p, s)
+            return (p, s + Fuzzy.caseBonus(filter, p))
         }
         return scored.sorted { $0.1 > $1.1 }.prefix(200).map(\.0)
     }
@@ -200,6 +200,17 @@ enum Fuzzy {
         }
         if fragments.count == 1, s.hasSuffix(String(fragments[0])) { total += 20 }
         return total - sa.count / 10
+    }
+
+    /// Smart case: each fragment of the query typed with a capital letter adds a bonus when `s`
+    /// contains it with the same case, more when the file name does. `score` compares lowercased
+    /// text, so this is what tells `Res` from `res`.
+    static func caseBonus(_ q: String, _ s: String) -> Int {
+        let name = s.lastPathComponent
+        return q.split(separator: " ").reduce(0) { sum, frag in
+            guard frag.contains(where: \.isUppercase) else { return sum }
+            return sum + (name.contains(frag) ? 12 : s.contains(frag) ? 6 : 0)
+        }
     }
 }
 

@@ -145,6 +145,7 @@ struct PaletteView: View {
             scored.reserveCapacity(256)
             for p in ws.allFiles {
                 guard var s = Fuzzy.score(lower, p.lowercased()) else { continue }
+                s += Fuzzy.caseBonus(path, p)
                 if ws.recentFiles.contains(p) { s += 15 }
                 scored.append((p, s))
             }

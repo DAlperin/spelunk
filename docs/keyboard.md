@@ -105,7 +105,7 @@ Letters are case-insensitive except J.
 
 ## Palettes
 
-⌘K opens the file palette. It takes space-separated fuzzy fragments and lists recent files first.
+⌘K opens the file palette. It takes space-separated fuzzy fragments and lists recent files first. Matching ignores case, but a fragment typed with a capital letter ranks paths with the same case first, so `Res` puts `Resolver.lean` above `resolver.rs`.
 
 | Input | Result |
 |---|---|

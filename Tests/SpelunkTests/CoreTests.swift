@@ -192,6 +192,14 @@ final class TextTests: XCTestCase {
         XCTAssertNil(Fuzzy.score("zzz", "src/lib.rs"))
         XCTAssertGreaterThan(Fuzzy.score("lib", "src/lib.rs")!, Fuzzy.score("lib", "src/a/l/i/b/x.rs")!)
     }
+
+    func testFuzzyCaseBreaksTies() {
+        let rust = "crates/server/src/resolver.rs", lean = "proofs/lean/Vtime/Resolver.lean"
+        func rank(_ q: String, _ p: String) -> Int { Fuzzy.score(q.lowercased(), p.lowercased())! + Fuzzy.caseBonus(q, p) }
+        XCTAssertGreaterThan(rank("Res", lean), rank("Res", rust))
+        XCTAssertEqual(Fuzzy.caseBonus("res", lean), 0)
+        XCTAssertEqual(Fuzzy.caseBonus("Res", rust), 0)
+    }
 }
 
 final class FuzzyPaletteTests: XCTestCase {
