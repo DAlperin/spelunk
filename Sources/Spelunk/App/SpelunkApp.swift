@@ -205,6 +205,7 @@ final class AppModel {
     /// A window now shows `path`. Any repositories still waiting for a window get one.
     func registerWindow(_ window: NSWindow, for path: String) {
         windows[path] = window
+        workspaces[path]?.attach(window)
         NotificationCenter.default.post(name: .spelunkWindowRegistered, object: nil)
         if launchPath == path { launchPath = nil }
         if pendingOpens.contains(path) {

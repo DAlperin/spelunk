@@ -238,6 +238,11 @@ final class Workspace {
         }
     }
     @ObservationIgnored private var openReviewsRestored = false
+    /// The window showing this workspace.
+    @ObservationIgnored weak var window: NSWindow?
+    @ObservationIgnored var sessionRestored = false
+    @ObservationIgnored var lastSavedSession: WindowSession?
+    @ObservationIgnored var sessionSaver: Task<Void, Never>?
     /// Key of the pinned review being shown; nil shows the working copy.
     var activeReviewKey: String?
 
@@ -382,13 +387,16 @@ final class Workspace {
         startWatching()
         Task { await refreshWorkingReview() }
         restoreOpenReviews()
-        if let readme = ["README.md", "src/main.rs", "src/lib.rs"].first(where: { allFileSet.contains($0) }) {
+        if !restoreSession(), document == nil,
+           let readme = ["README.md", "src/main.rs", "src/lib.rs"].first(where: { allFileSet.contains($0) }) {
             open(CodeLocation(path: readme, range: SourceRange(line: 0)), record: false)
         }
     }
 
     /// Stops everything this workspace started, so nothing keeps it alive or writes after it closes.
     func shutdown() {
+        saveSession()
+        sessionSaver?.cancel()
         traces.writeNow()
         for t in jobTasks.values { t.cancel() }
         jobTasks = [:]

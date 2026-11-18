@@ -29,7 +29,8 @@ clears its progress. Progress is kept in `~/Library/Application Support/Spelunk/
 - Each repository opens in its own window. Opening a repository that already has a window brings
   that window forward.
 - ⌘N opens a new window with the welcome screen.
-- Windows that were open when you quit come back on the next launch.
+- Windows that were open when you quit come back on the next launch, each with the size and place,
+  file and line, sidebar and inspector tabs, review and selected hunk it had.
 - From the command line: `open dist/Spelunk.app --args -repo ~/path/to/repo`.
 
 If the folder is not a jj or git repository but contains repositories, the Files tab lists them so
