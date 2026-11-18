@@ -650,6 +650,8 @@ final class Workspace {
         beginNavigation(.click)
         if contextPinned { return }
         if context?.name == name && context?.path == d.path && context?.pos.line == p.line { return }
+        // The highlighted occurrences are the shown symbol's, so a click on one of them is that symbol.
+        if context?.name == name, context?.path == d.path, highlightRanges.contains(where: { $0.contains(range.start) }) { return }
         let isWorkingCopy = d.isWorkingCopy
         let target = intelTarget(d, name: name, range: range)
         let queryPos = target.pos
