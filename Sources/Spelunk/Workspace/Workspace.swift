@@ -646,7 +646,7 @@ final class Workspace {
     /// Click in the editor: update the context pane for the symbol under the cursor.
     func didClick(at p: SourcePos) {
         cursor = p
-        guard let d = document, let (name, range) = d.word(at: p) else { return }
+        guard let d = document, let (name, range) = d.word(at: p) else { clickedAway(); return }
         beginNavigation(.click)
         if contextPinned { return }
         if context?.name == name && context?.path == d.path && context?.pos.line == p.line { return }
@@ -1016,6 +1016,16 @@ final class Workspace {
     }
 
     /// Back to the selected hunk's change context after looking at a symbol.
+    /// A click on no symbol lets go of the one shown: its highlights go, and the context pane
+    /// returns to the selected hunk, or to its hint outside a review. A pinned symbol stays.
+    func clickedAway() {
+        guard !contextPinned, context != nil || !highlightRanges.isEmpty else { return }
+        contextTask?.cancel()
+        context = nil
+        highlightRanges = []
+        if review != nil, changeContext != nil { contextFocus = .hunk }
+    }
+
     func showHunkContext() {
         guard review != nil, changeContext != nil else { return }
         contextPinned = false

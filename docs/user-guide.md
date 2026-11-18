@@ -133,7 +133,10 @@ workspace symbols. ⇧⌘K opens the command palette, which lists every action i
 Click a symbol to load it into the inspector's Context tab: its kind, definition, signature and docs, callers
 (expandable up to entry points), callees in call order, implementations, references, and mentions in
 files of other languages. Test callers are hidden until you show them. Click any entry to go there,
-or ⌥-click it to [peek](#peeking) at it without leaving the file you are in.
+or ⌥-click it to [peek](#peeking) at it without leaving the file you are in. Long lists show their
+first 100 rows, with a link under them for the next 100.
+Clicking another highlighted occurrence of the same symbol keeps the tab as it is, and clicking where
+there is no symbol clears it (in a review, the tab goes back to the selected hunk).
 Pin keeps the current symbol while you click elsewhere.
 
 The footer names the provider that answered and has a Details button with the state of every
