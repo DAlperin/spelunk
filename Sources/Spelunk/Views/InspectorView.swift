@@ -72,7 +72,7 @@ struct InspectorContent: View {
                        let h = r.allHunks.first(where: { $0.id == cc.hunkID }) {
                         ChangeContextSection(ws: ws, review: r, hunk: h, cc: cc)
                     } else if let c = ws.context {
-                        ContextSection(ws: ws, ctx: c)
+                        ContextSection(ws: ws, ctx: c).id(ObjectIdentifier(c))
                     } else {
                         PaneHint("Click a symbol to see its definition, callers and references. ⌘-click jumps to the definition.")
                     }
@@ -153,6 +153,13 @@ struct ContextSection: View {
     @Bindable var ws: Workspace
     @Bindable var ctx: SymbolContext
     @State private var stdOpen = false
+    @State private var referenceLimit = ContextSection.rowPage
+    @State private var callerLimit = ContextSection.rowPage
+    @State private var calleeLimit = ContextSection.rowPage
+
+    /// How many rows a caller, callee or reference list draws at first and adds per "Show more":
+    /// every row is laid out up front, and a common type can have thousands.
+    static let rowPage = 100
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -214,7 +221,9 @@ struct ContextSection: View {
             PaneSectionHeader(title: "Callers", subtitle: "up to entry points", trailing: ctx.callers.isEmpty ? nil : String(ctx.callers.count),
                               source: ctx.callers.first?.source, loading: ctx.loadingCallers)
             if ctx.callers.isEmpty && !ctx.loadingCallers { Text("No callers found").font(.caption).foregroundStyle(.tertiary) }
-            ForEach(ctx.callers.filter { ws.showTests || !$0.isTest }) { n in CallTreeRow(ws: ws, node: n, direction: .incoming, depth: 0) }
+            let callers = ctx.callers.filter { ws.showTests || !$0.isTest }
+            ForEach(callers.prefix(callerLimit)) { n in CallTreeRow(ws: ws, node: n, direction: .incoming, depth: 0) }
+            ShowMoreButton(rest: callers.count - callerLimit) { callerLimit += Self.rowPage }
             let hidden = ctx.callers.filter(\.isTest).count
             if hidden > 0 && !ws.showTests {
                 Button("\(hidden) test callers hidden") { ws.showTests = true }.buttonStyle(.link).font(.caption)
@@ -230,7 +239,8 @@ struct ContextSection: View {
                               trailing: ctx.callees.isEmpty ? nil : (std.isEmpty ? String(project.count) : "\(project.count) + \(std.count) std"),
                               source: ctx.callees.first?.source, loading: ctx.loadingCallees)
             if ctx.callees.isEmpty && !ctx.loadingCallees { Text("No calls found").font(.caption).foregroundStyle(.tertiary) }
-            ForEach(project) { n in CallTreeRow(ws: ws, node: n, direction: .outgoing, depth: 0) }
+            ForEach(project.prefix(calleeLimit)) { n in CallTreeRow(ws: ws, node: n, direction: .outgoing, depth: 0) }
+            ShowMoreButton(rest: project.count - calleeLimit) { calleeLimit += Self.rowPage }
             if !std.isEmpty {
                 Button { stdOpen.toggle() } label: {
                     HStack(spacing: 4) {
@@ -240,7 +250,7 @@ struct ContextSection: View {
                     .font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).padding(.vertical, 2)
-                if stdOpen { ForEach(std) { n in CallTreeRow(ws: ws, node: n, direction: .outgoing, depth: 1) } }
+                if stdOpen { ForEach(std.prefix(Self.rowPage)) { n in CallTreeRow(ws: ws, node: n, direction: .outgoing, depth: 1) } }
             }
         }
     }
@@ -271,14 +281,37 @@ struct ContextSection: View {
         }
     }
 
+    struct ReferenceGroup: Identifiable {
+        var path: String
+        var hits: [ReferenceHit]
+        var id: String { path }
+    }
+
+    /// The first `limit` references in path and line order, grouped by file.
+    static func referenceGroups(_ refs: [ReferenceHit], limit: Int) -> [ReferenceGroup] {
+        let ordered = refs.sorted { a, b in
+            a.location.path != b.location.path ? a.location.path < b.location.path : a.location.line < b.location.line
+        }
+        var groups: [ReferenceGroup] = []
+        for h in ordered.prefix(limit) {
+            if groups.last?.path == h.location.path {
+                groups[groups.count - 1].hits.append(h)
+            } else {
+                groups.append(ReferenceGroup(path: h.location.path, hits: [h]))
+            }
+        }
+        return groups
+    }
+
     var referencesSection: some View {
-        let grouped = Dictionary(grouping: ctx.references, by: { $0.location.path })
+        let groups = Self.referenceGroups(ctx.references, limit: referenceLimit)
+        let rest = ctx.references.count - min(referenceLimit, ctx.references.count)
         return VStack(alignment: .leading, spacing: 1) {
             PaneSectionHeader(title: "References", trailing: ctx.references.isEmpty ? nil : String(ctx.references.count),
                               source: ctx.referencesSource, loading: ctx.loadingReferences)
-            ForEach(grouped.keys.sorted().prefix(60), id: \.self) { path in
-                Text(path).font(.caption2.monospaced()).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head).padding(.top, 3)
-                ForEach(grouped[path]!.sorted { $0.location.line < $1.location.line }) { h in
+            ForEach(groups) { group in
+                Text(group.path).font(.caption2.monospaced()).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head).padding(.top, 3)
+                ForEach(group.hits) { h in
                     Button {
                         if NSEvent.modifierFlags.contains(.option) { ws.peekReference(h) } else { ws.followReference(h) }
                     } label: {
@@ -295,6 +328,7 @@ struct ContextSection: View {
                     .contextMenu { Button("Peek") { ws.peekReference(h) } }
                 }
             }
+            ShowMoreButton(rest: rest) { referenceLimit += Self.rowPage }
         }
     }
 
@@ -386,6 +420,7 @@ struct CallTreeRow: View {
     let depth: Int
     var inChange = false
     @State private var expanded = false
+    @State private var childLimit = ContextSection.rowPage
 
     var site: CodeLocation? { node.callSites.first }
 
@@ -438,11 +473,27 @@ struct CallTreeRow: View {
                 if node.isLoading { ProgressView().controlSize(.mini).padding(.leading, CGFloat(depth) * 14 + 16) }
                 if let note = node.note { Text(note).font(.caption2).foregroundStyle(.tertiary).padding(.leading, CGFloat(depth) * 14 + 16) }
                 if let children = node.children, depth < 10 {
-                    ForEach(ws.showTests ? children : children.filter { !$0.isTest }) { c in
+                    let shown = ws.showTests ? children : children.filter { !$0.isTest }
+                    ForEach(shown.prefix(childLimit)) { c in
                         CallTreeRow(ws: ws, node: c, direction: direction, depth: depth + 1)
                     }
+                    ShowMoreButton(rest: shown.count - childLimit) { childLimit += ContextSection.rowPage }
+                        .padding(.leading, CGFloat(depth) * 14 + 16)
                 }
             }
+        }
+    }
+}
+
+/// The link under a list cut to its first rows, adding the next page of them.
+struct ShowMoreButton: View {
+    /// How many rows are not drawn yet.
+    let rest: Int
+    let more: () -> Void
+    var body: some View {
+        if rest > 0 {
+            Button("Show \(min(rest, ContextSection.rowPage)) more of \(rest)", action: more)
+                .buttonStyle(.link).font(.caption).padding(.top, 4)
         }
     }
 }
