@@ -165,6 +165,12 @@ extension Workspace {
         }
     }
 
+    /// Shows `page`, or when it is already shown, leaves it for the selected hunk in its file.
+    func toggleCards(_ page: ReviewPage) {
+        guard reviewPage == page else { showCards(page); return }
+        if let selected = review?.allHunks.first(where: { $0.id == selectedHunkID }) { openInFile(selected) } else { reviewPage = nil }
+    }
+
     /// Leaves the page of cards and shows the hunk in its file.
     func openInFile(_ h: Hunk) {
         reviewPage = nil

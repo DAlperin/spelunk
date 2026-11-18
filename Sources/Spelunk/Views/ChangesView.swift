@@ -360,7 +360,7 @@ struct ChangesView: View {
                         case .hunk(let h):
                             ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id)
                         case .group(let g, let members):
-                            GroupRow(review: review, group: g, hunks: members, shown: ws.reviewPage == .group(g.id)) { ws.showCards(.group(g.id)) }
+                            GroupRow(review: review, group: g, hunks: members, shown: ws.reviewPage == .group(g.id)) { ws.toggleCards(.group(g.id)) }
                                 .selectionDisabled()
                             if review.expandedGroups.contains(g.id) {
                                 ForEach(members) { h in
@@ -384,7 +384,7 @@ struct ChangesView: View {
             let low = ChangeTier.lowSignal.flatMap { review.hunks(in: $0) }
             if !low.isEmpty {
                 Section {
-                    LowSignalBox(review: review, hunks: low, open: $review.showLowSignal, shown: ws.reviewPage == .lowSignal) { ws.showCards(.lowSignal) }
+                    LowSignalBox(review: review, hunks: low, open: $review.showLowSignal, shown: ws.reviewPage == .lowSignal) { ws.toggleCards(.lowSignal) }
                         .selectionDisabled()
                     if review.showLowSignal {
                         ForEach(ChangeTier.lowSignal) { tier in
@@ -480,7 +480,7 @@ struct GroupRow: View {
             .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help((group.rationale ?? group.title) + "\nClick to read the group's hunks as one page (G)")
+            .help((group.rationale ?? group.title) + (shown ? "\nClick to go back to the selected hunk in its file (G)" : "\nClick to read the group's hunks as one page (G)"))
         }
         .padding(.vertical, 3)
         .listRowBackground(shown ? RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Color.secondary.opacity(0.18)).padding(.horizontal, 10) : nil)
@@ -675,7 +675,7 @@ struct LowSignalBox: View {
                 let unviewed = hunks.filter { !review.isViewed($0) }
                 Button(action: showPage) { Image(systemName: "rectangle.grid.1x2") }
                     .buttonStyle(.borderless).foregroundStyle(shown ? Color.accentColor : .secondary)
-                    .help("Skim these hunks as one page of excerpts")
+                    .help(shown ? "Back to the selected hunk in its file (G)" : "Skim these hunks as one page of excerpts (G)")
                 Button("Mark viewed") { review.markViewed(hunks) }.controlSize(.small).disabled(unviewed.isEmpty).fixedSize()
             }
             if !open {

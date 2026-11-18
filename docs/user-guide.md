@@ -594,8 +594,9 @@ scrolled to the top, and the context pane follows it. J and K move between the p
 past the last or first card they leave the page for the next hunk in the list. V marks the selected
 card viewed and moves to the page's next card that is not; each card also has its own Viewed
 toggle, and "Mark All Viewed" in the page's bar marks every hunk on it. Return, Esc, G or a click on
-a card opens that hunk in its file in the editor. Selecting a hunk that is not on the page, or
-opening any file, closes the page.
+a card opens that hunk in its file in the editor, as does clicking the group's row or the Low signal
+box's page button again. Selecting a hunk that is not on the page, or opening any file, closes the
+page.
 
 ### Quick pass and deep triage
 

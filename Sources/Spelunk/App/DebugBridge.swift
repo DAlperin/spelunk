@@ -167,10 +167,10 @@ final class DebugBridge {
         case "overview": ws.showReviewOverview()
         case "cards":
             // cards low | toggle | <group title prefix>
-            if arg == "low" { ws.showCards(.lowSignal) }
+            if arg == "low" { ws.toggleCards(.lowSignal) }
             else if arg == "toggle" { ws.toggleCards() }
             else if let g = ws.review?.tierSections.flatMap(\.items).compactMap({ i -> HunkGroup? in if case .group(let g, _) = i { g } else { nil } })
-                .first(where: { $0.title.lowercased().contains(arg.lowercased()) }) { ws.showCards(.group(g.id)) }
+                .first(where: { $0.title.lowercased().contains(arg.lowercased()) }) { ws.toggleCards(.group(g.id)) }
         case "rawreturn":
             if let w = mainWindow, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                            windowNumber: w.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
