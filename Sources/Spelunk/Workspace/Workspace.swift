@@ -196,6 +196,7 @@ final class Workspace {
     var peekFocus = 0
     var scmSection: SCMSection = .changes
     var showBookmarkSwitcher = false
+    var showWorktreeSwitcher = false
     var showSubmitReview = false
     var commentDraft: PendingComment?
     var recentFiles: [String] = []
@@ -311,6 +312,7 @@ final class Workspace {
     let traces: TraceStore
     let github: GitHubService
     let scm: SCMService
+    let worktrees: WorktreeService
     let search: SearchModel
     private var contextTask: Task<Void, Never>?
 
@@ -326,6 +328,7 @@ final class Workspace {
         traces = TraceStore(root: self.root)
         github = GitHubService(root: self.root)
         scm = SCMService(root: self.root)
+        worktrees = WorktreeService(root: self.root)
         search = SearchModel(root: self.root)
         loadJobs()
         let store = Store.shared(for: self.root)
@@ -375,6 +378,7 @@ final class Workspace {
             childRepos = VCS.childRepositories(root)
         }
         Task { await scm.refreshPosition(kind: vcs.kind) }
+        Task { await worktrees.refresh(vcs: vcs.kind) }
         allFiles = await VCS.listFiles(root, vcs: vcs.kind)
         allFileSet = Set(allFiles)
         Log.debug("files \(allFiles.count)")

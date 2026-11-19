@@ -420,6 +420,10 @@ enum PaletteCommands {
         add(ws.showTests ? "Hide Tests in File Tree" : "Show Tests in File Tree", icon: "testtube.2") { ws.showTests.toggle() }
         add(ws.sourceOnly ? "Show All Files in Tree" : "Show Source Files Only", icon: "line.3.horizontal.decrease.circle") { ws.sourceOnly.toggle() }
 
+        if ws.worktrees.checkouts.count > 1 {
+            add("Switch Worktree…", ws.worktrees.current.map { $0.kind == .main ? "main checkout of \(ws.worktrees.repositoryName)" : $0.name }, "⌃⌘W", icon: "square.stack") { ws.showWorktreeSwitcher = true }
+        }
+
         // jj
         if ws.vcs.kind == .jj {
             add("jj: New Change", "jj new", icon: "plus.square") { Task { await ws.scm.run(["new"]) } }

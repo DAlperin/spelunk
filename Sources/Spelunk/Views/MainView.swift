@@ -36,7 +36,11 @@ struct RootView: View {
             if !old.isEmpty, old != path { model.release(old) }
             attach()
         }
-        .onChange(of: activeState) { if activeState == .key, !path.isEmpty { model.activePath = path } }
+        .onChange(of: activeState) {
+            guard activeState == .key, !path.isEmpty else { return }
+            model.activePath = path
+            if let ws { Task { await ws.worktrees.refresh(vcs: ws.vcs.kind) } }
+        }
         .onDisappear {
             // A discarded duplicate view never registered a window; only the window's own view releases.
             if !path.isEmpty, let window, model.windows[path] === window { model.release(path) }
@@ -137,7 +141,7 @@ struct MainView: View {
                 }
         }
         .toolbar { MainToolbar(ws: ws, showInspector: $ws.showInspector) }
-        .navigationTitle(ws.name)
+        .navigationTitle(ws.worktrees.isLinked ? "\(ws.worktrees.repositoryName) — \(ws.worktrees.current?.name ?? ws.name)" : ws.name)
         .sheet(isPresented: $ws.showRuleWriter) { RuleWriterSheet(ws: ws) }
         .onAppear {
             Guide.shared.windowOpened()
@@ -195,9 +199,10 @@ struct MainToolbar: ToolbarContent {
                 Button("Generate SCIP index") { ws.scip.generate(revision: ws.vcs.revision, sourceFiles: ws.allFiles) }
                 Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([ws.root]) }
             } label: {
-                Label(ws.name, systemImage: "shippingbox").labelStyle(.titleAndIcon)
+                Label(ws.worktrees.repositoryName, systemImage: "shippingbox").labelStyle(.titleAndIcon)
             }
             .help("Repository")
+            if ws.worktrees.checkouts.count > 1 { WorktreeChip(ws: ws) }
             if ws.vcs.kind == .jj { BookmarkChip(ws: ws) }
 
             ReviewTargetMenu(ws: ws, showPicker: $showReviewPicker)

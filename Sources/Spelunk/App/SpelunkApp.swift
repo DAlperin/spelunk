@@ -32,6 +32,9 @@ struct SpelunkApp: App {
                 Button("Switch Bookmark…") { model.workspace?.showBookmarkSwitcher = true }
                     .keyboardShortcut("b", modifiers: [.command, .control])
                     .disabled(model.workspace?.vcs.kind != .jj)
+                Button("Switch Worktree…") { model.workspace?.showWorktreeSwitcher = true }
+                    .keyboardShortcut("w", modifiers: [.command, .control])
+                    .disabled(model.workspace.map { $0.worktrees.checkouts.count < 2 } ?? true)
                 Button("Fetch All Remotes") { if let ws = model.workspace { Task { await ws.scm.fetchAllRemotes() } } }
                     .disabled(model.workspace?.vcs.kind != .jj)
             }

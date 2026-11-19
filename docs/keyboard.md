@@ -9,6 +9,7 @@ These work in any repository window.
 | ⌘N | New Window (shows the welcome screen) | File |
 | ⌘O | Open Repository… | File |
 | ⌃⌘B | Switch Bookmark… (jj repositories) | File |
+| ⌃⌘W | Switch Worktree… (repositories with more than one checkout) | File |
 | ⌘, | Settings | Spelunk |
 | ⌘[ | Back | Navigate |
 | ⌘] | Forward | Navigate |
@@ -91,6 +92,9 @@ Letters are case-insensitive except J.
 | ↑ ↓, ↩, Esc | Palette | Move, run the selected item, close |
 | ⌥↩ | Review picker, on a change | Review from that change up to the working copy |
 | ⌘↩ | Review picker, on a change or pull request | Show it in the History tab |
+| ↩ | Worktree switcher | Open the checkout in its own window |
+| ⌥↩ | Worktree switcher | Review the checkout's commits in this window |
+| ⌘↩ | Worktree switcher | Reveal the checkout in Finder |
 | ↑ ↓ | Peek drawer, when it lists several results | Previous, next result |
 | ↩ | Peek drawer | Go to the peeked place in the editor |
 | Esc | Peek drawer, or anywhere in its window outside a text field | Close the drawer |
@@ -115,8 +119,8 @@ Letters are case-insensitive except J.
 | `@name` | Symbols in the open file, from its outline |
 | `#name` | Workspace symbols from rust-analyzer; from tree-sitter definitions when rust-analyzer is not running |
 
-⌃⌘R opens the review picker. With nothing typed it lists the open reviews, the changes under `@`,
-recent reviews and pull requests that ask for your review; typing filters those rows and resolves
+⌃⌘R opens the review picker. With nothing typed it lists the open reviews, other checkouts'
+commits (Worktrees), the changes under `@`, recent reviews and pull requests that ask for your review; typing filters those rows and resolves
 the text.
 
 | Input | Result |
@@ -185,6 +189,7 @@ there is one. Typing filters by title and by the subtitle shown under it.
 | Show Source Files Only / Show All Files in Tree | | always |
 | jj: New Change, jj: Describe Working Copy…, jj: Git Fetch, jj: Fetch All Remotes, jj: Undo Last Operation | | jj repository |
 | jj: Switch Bookmark… | ⌃⌘B | jj repository |
+| Switch Worktree… | ⌃⌘W | the repository has more than one checkout |
 | Open Repository… | ⌘O | always |
 | Open Recent: *name* | | up to six recent repositories |
 | Edit My Review Rules, Edit Repository Review Rules, View Default Review Rules | | always |

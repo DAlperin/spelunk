@@ -8,6 +8,8 @@ struct ReviewPickerRow: Identifiable {
         /// Shows a review that is already open; nil is the working copy.
         case activate(String?)
         case start(ReviewTarget)
+        /// Reviews the commits of the checkout at this path that the window's checkout lacks.
+        case worktree(String)
     }
     /// Where ⌘Return shows the row in the History tab.
     enum History: Equatable {
@@ -53,7 +55,8 @@ struct ReviewPickerSection: Identifiable {
 }
 
 /// What the review picker lists: the reviews already open, the stack under the working copy,
-/// reviews opened before, pull requests waiting for review, and whatever the typed text resolves to.
+/// other checkouts' commits, reviews opened before, pull requests waiting for review, and whatever
+/// the typed text resolves to.
 @MainActor @Observable
 final class ReviewPickerModel {
     enum Typed: Equatable {
@@ -80,6 +83,7 @@ final class ReviewPickerModel {
 
     func load(_ ws: Workspace) async {
         recents = ReviewRecents.load(root: ws.root)
+        Task { await ws.worktrees.refresh(vcs: ws.vcs.kind) }
         pullRequests = Self.knownPullRequests[ws.root.path] ?? []
         if ws.vcs.kind == .jj {
             if case .success(let commits) = await ReviewResolver.jjLog("ancestors(@, \(Self.ancestorsShown + 1))", root: ws.root) { ancestors = commits }
@@ -149,6 +153,12 @@ final class ReviewPickerModel {
         add("Open", open.enumerated().map { i, r in
             ReviewPickerRow(id: "open:" + r.target.key, lead: .kind(Self.kind(of: r)), name: Self.identity(of: r), text: Self.describe(r),
                             trailing: i < 9 ? "⌃\(i + 1)" : nil, open: .activate(r.tracksWorkingCopy ? nil : r.target.key))
+        })
+
+        add("Worktrees", ws.worktrees.others.filter { ($0.ahead ?? 0) > 0 }.map { c in
+            let n = c.ahead ?? 0
+            return ReviewPickerRow(id: "worktree:" + c.path, lead: .kind("Worktree"), name: c.name, text: c.subject?.nilIfEmpty ?? "(no description)",
+                                   trailing: "\(n) commit\(n == 1 ? "" : "s")" + (c.isActive() ? " · active" : ""), open: .worktree(c.path))
         })
 
         var stackRows: [ReviewPickerRow] = []
@@ -402,6 +412,8 @@ struct ReviewPaletteView: View {
         switch open {
         case .activate(let key): ws.activateReview(key)
         case .start(let target): ws.startReview(target)
+        case .worktree(let path):
+            if let c = ws.worktrees.checkouts.first(where: { $0.path == path }) { Task { await ws.reviewWorktree(c) } }
         }
     }
 }

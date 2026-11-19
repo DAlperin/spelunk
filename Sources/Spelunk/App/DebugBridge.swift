@@ -87,6 +87,17 @@ final class DebugBridge {
                 .evaluateJavaScript("document.querySelector(\"a[href='\(href)']\")?.click()")
         case "togglediff": ws.toggleDiff()
         case "bookmarks": ws.showBookmarkSwitcher = arg != "close"
+        case "worktrees":
+            // worktrees [close] | worktrees refresh | worktrees review <name> | worktrees open <name>
+            let parts = arg.split(separator: " ", maxSplits: 1).map(String.init)
+            let named = { (n: String) in ws.worktrees.checkouts.first { $0.name == n || $0.path == n || $0.name.contains(n) } }
+            switch parts.first ?? "" {
+            case "close": ws.showWorktreeSwitcher = false
+            case "refresh": Task { await ws.worktrees.refresh(vcs: ws.vcs.kind) }
+            case "review": if parts.count > 1, let c = named(parts[1]) { Task { await ws.reviewWorktree(c) } }
+            case "open": if parts.count > 1, let c = named(parts[1]) { model?.open(URL(fileURLWithPath: c.path)) }
+            default: ws.showWorktreeSwitcher = true
+            }
         case "switchbm": if let b = ws.scm.bookmarkRefs.first(where: { $0.label == arg }) { Task { await ws.scm.switchTo(b) } }
         case "rebasebm": if let b = ws.scm.bookmarkRefs.first(where: { $0.label == arg }) { Task { await ws.scm.rebaseOnto(b) } }
         case "fetchall": Task { await ws.scm.fetchAllRemotes() }
@@ -467,6 +478,9 @@ final class DebugBridge {
             if let cs = r.classifyState { s += "  classify: \(cs)\n" }
         }
         s += "nav: reason=\(ws.navReason) step=\(ws.traces.currentStep.map(String.init) ?? "-") pane=\(ws.inspectorPane.rawValue) hunkContext=\(ws.showsHunkContext) hunk=\(ws.selectedHunkID.map { String($0.suffix(14)) } ?? "-") doc=\(ws.document?.path.lastPathComponent ?? "-")[\(ws.document?.revisionLabel ?? "wc")] line=\(ws.cursor.map { String($0.line + 1) } ?? "-") removed=\(ws.removedLineAtCaret.map(String.init) ?? "-") draft=\(ws.commentDraft.map { "\($0.side):\($0.startLine.map { "\($0)-" } ?? "")\($0.line)" } ?? "-") vim=\(ws.vimStatus ?? "-") review=\(ws.review?.shortLabel ?? "-") reviewing=\(ws.reviewing) bars=\(ws.document.map { ws.changeBars(for: $0).count } ?? 0) phantoms=\(ws.document.map { ws.phantomLines(for: $0).count } ?? 0)\n"
+        for c in ws.worktrees.checkouts {
+            s += "checkout: \(c.kind) name=\(c.name) path=\(c.path) head=\(c.head?.prefix(8) ?? "-") ahead=\(c.ahead.map(String.init) ?? "-") fork=\(c.forkPoint?.prefix(8) ?? "-") uncommitted=\(c.uncommitted.map(String.init) ?? "-") activity=\(Worktrees.activityLabel(c.lastActivity) ?? "-") subject=\(c.subject ?? "-")\n"
+        }
         if let p = ws.scm.position { s += "position: base=\(p.base) ahead=\(p.ahead) latest=\(p.latest?.label ?? "-") behind=\(p.behind) busy=\(ws.scm.busy ?? "-") error=\(ws.scm.lastError ?? "-") switcher=\(ws.showBookmarkSwitcher) refs=\(ws.scm.bookmarkRefs.count)\n" }
         if let h = ws.review?.headIntel { s += "headintel: \(h.server.status.label) root=\(h.root.lastPathComponent)\n" }
         if let c = ws.context { s += "context: \(c.name) version=\(c.version.map { "\($0)" } ?? "wc") def=\(c.details?.definition.map { "\($0.path):\($0.line + 1)" } ?? "-") kind=\(c.details?.kindLabel ?? "-") source=\(c.details?.source.label ?? "-") callers=\(c.callers.count) refs=\(c.references.count) ra=\(ws.ra.status.label)\n" }

@@ -46,7 +46,7 @@ SPELUNK_IT_REPO=~/path/to/cargo/workspace swift test --filter IntegrationTests
 ```
 
 The unit tests are in `Tests/SpelunkTests`: `CoreTests`, `RulesTests`, `GrammarTests`,
-`DisplayDocTests`, `TrailTests`, `MarksTests`, `ReviewQueryTests` and `PeekTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
+`DisplayDocTests`, `TrailTests`, `MarksTests`, `ReviewQueryTests`, `PeekTests` and `WorktreesTests` among them. `IntegrationTests` run against a real Cargo workspace named by `SPELUNK_IT_REPO`
 and exercise `rust-analyzer scip` and a live rust-analyzer; they skip when the variable is unset or
 rust-analyzer is not found.
 
@@ -152,6 +152,7 @@ fatal. The conventions that follow from it:
 | `Peek.swift` | The peek drawer's results and the commands that fill, step and open them |
 | `Files.swift` | VCS detection and file listing, the file tree, file classification, `SourceDocument` and the document cache |
 | `SCM.swift` | The jj change graph or git log, working-copy status, and jj commands |
+| `Worktrees.swift` | The repository's checkouts (git worktrees and jj workspaces), what each holds, and the review of one's commits |
 | `CommitGraph.swift` | Lane layout for the history graph |
 | `ChangeContext.swift` | What the selected hunk touches: its function and callers, affected callers, reaching tests |
 | `ClaudeJobs.swift` | Asks and generated traces as jobs, their persistence and caching |
@@ -189,6 +190,7 @@ fatal. The conventions that follow from it:
 | `TrailMenu.swift` | The toolbar's Back button and its trail menu |
 | `Palette.swift` | File and command palettes |
 | `ReviewPalette.swift` | The review picker |
+| `WorktreeSwitcher.swift` | The toolbar's worktree button and the switcher it opens |
 | `PeekDrawer.swift` | The peek drawer under the editor, its text view, and the Peek affordance on context pane rows |
 | `Vim.swift` | Vim navigation for the code view |
 | `SettingsView.swift` | The Settings window |
@@ -269,6 +271,7 @@ Some commands, with the full list in `DebugBridge.run`:
 | Command | Action |
 |---|---|
 | `openrepo <path>`, `newwindow`, `windows` | Open a repository, open a window, log windows |
+| `worktrees [close\|refresh]`, `worktrees open\|review <name>` | Show or close the worktree switcher, reload the checkouts, open one's window or review its commits; `dump` lists the checkouts |
 | `open <path>:<line>`, `click <line>:<col>`, `def <line>:<col>`, `back [n]`, `searchgo <n>` | Navigate |
 | `trail`, `keeptrail`, `hold <x> <y>` | Log the trail, keep it as a code path, press and hold at a point (the Back button's menu) |
 | `review jj:<from>:<to>`, `review git:<base>:<head>`, `review pr:<n>`, `review wc` | Open a review |

@@ -33,6 +33,9 @@ clears its progress. Progress is kept in `~/Library/Application Support/Spelunk/
   file and line, sidebar and inspector tabs, review and selected hunk it had.
 - From the command line: `open dist/Spelunk.app --args -repo ~/path/to/repo`.
 
+A linked git worktree or a jj workspace is a repository of its own here, with its own window; see
+[Worktrees](#worktrees).
+
 If the folder is not a jj or git repository but contains repositories, the Files tab lists them so
 you can open one, or browse the folder anyway.
 
@@ -122,6 +125,31 @@ commit; if the fetch fails, Spelunk switches to the copy fetched last and says s
 
 When `@` is behind, the list offers New Change on the newest copy, and, if `@` has changes of its
 own, Rebase onto It (`jj rebase -b @ -d <bookmark>`), which moves them there.
+
+### Worktrees
+
+When a repository has more than one checkout (linked git worktrees, such as the ones coding agents
+make for each task, or jj workspaces), a button next to the repository name says so: "2 worktrees",
+with how many changed in the last two minutes ("· 1 active"). In a window on a linked worktree, the
+button shows that worktree's branch instead, the repository menu shows the main checkout's name,
+and the window's title is "repository — branch".
+
+Click it, or press ⌃⌘W, for every checkout: the main one first, then the others, most recently
+changed first. Each row has the branch (or the jj workspace's name, or the folder's), the commit it
+is on and its description, how many of its commits this window's checkout lacks ("3 commits not
+here"), how many files are uncommitted (in a jj checkout, how many `@` changes), and when anything
+in it last changed on disk. A green dot marks one changed in the last two minutes. The list
+refreshes every five seconds while it is open, so an agent's commits and edits show up as it works.
+
+- Return, or a click, opens the checkout in its own window, or brings its window forward.
+- ⌥Return reviews its commits in this window: the range from where it parted from this checkout
+  to its commit, with a front page listing the commits. Uncommitted files are not part of it; open
+  the checkout's window for those.
+- ⌘Return reveals it in Finder. A row's context menu also has Copy Path.
+
+The review picker (⌃⌘R) lists the same checkouts under Worktrees when they have commits this one
+lacks, and Return there opens that review too. Spelunk's own checkouts of review heads, kept under
+Application Support for Claude, are not listed.
 
 ### Going to a file
 
