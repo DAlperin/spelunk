@@ -100,7 +100,11 @@ struct ClaudeJobCard: View {
                 } else {
                     Menu {
                         Button("Run Again") {
-                            if job.kind == .trace { ws.generateTrace(job.question, includeAnchor: false, force: true) } else { ws.ask(job.question, includeAnchor: false, force: true) }
+                            if job.kind == .trace {
+                                ws.generateTrace(job.question, includeAnchor: false, force: true, anchorOverride: job.anchor)
+                            } else {
+                                ws.ask(job.question, includeAnchor: false, force: true, anchorOverride: job.anchor)
+                            }
                         }
                         Button("Copy Answer") {
                             NSPasteboard.general.clearContents()
@@ -175,22 +179,30 @@ struct CitedText: View {
             })
     }
 
+    /// Converts `path.ext:line` citations across any source/config language into clickable `spelunk:///` markdown links.
+    nonisolated static func linkifyCitations(_ text: String) -> String {
+        let pattern = #"(?<!://)(?<!\w)`?([A-Za-z0-9_\-./]+\.[A-Za-z][A-Za-z0-9]{0,9}):(\d+)(?:-\d+)?`?"#
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return text }
+        let ns = text as NSString
+        var out = ""
+        var last = 0
+        for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let path = ns.substring(with: m.range(at: 1))
+            // Skip URLs or version-like strings (e.g. http://host:8080 or foo://bar.com:443).
+            let before = ns.substring(with: NSRange(location: max(0, m.range.location - 8), length: min(8, m.range.location)))
+            if before.contains("://") || path.hasPrefix("http") || path.hasPrefix("www.") { continue }
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let line = ns.substring(with: m.range(at: 2))
+            let enc = "\(path):\(line)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+            out += "[\(path.lastPathComponent):\(line)](spelunk:///\(enc))"
+            last = NSMaxRange(m.range)
+        }
+        out += ns.substring(from: last)
+        return out
+    }
+
     var attributed: AttributedString {
-        let pattern = #"`?([A-Za-z0-9_\-./]+\.(?:rs|toml|md|proto|sql|py|ts|go|swift)):(\d+)(?:-\d+)?`?"#
-        let linked = (try? NSRegularExpression(pattern: pattern)).map { re -> String in
-            let ns = text as NSString
-            var out = ""
-            var last = 0
-            for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
-                out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
-                let path = ns.substring(with: m.range(at: 1)), line = ns.substring(with: m.range(at: 2))
-                let enc = "\(path):\(line)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
-                out += "[\(path.lastPathComponent):\(line)](spelunk:///\(enc))"
-                last = NSMaxRange(m.range)
-            }
-            out += ns.substring(from: last)
-            return out
-        } ?? text
+        let linked = Self.linkifyCitations(text)
         return (try? AttributedString(markdown: linked, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             ?? AttributedString(text)
     }

@@ -39,6 +39,7 @@ struct OutlineList: View {
     let document: SourceDocument
     let current: OutlineItem?
     @State private var filter = ""
+    @State private var selection = 0
     @FocusState private var filterFocused: Bool
 
     private struct Row: Identifiable {
@@ -69,7 +70,13 @@ struct OutlineList: View {
             TextField("Filter items", text: $filter)
                 .textFieldStyle(.roundedBorder)
                 .focused($filterFocused)
-                .onSubmit { if let first = rows.first { go(first.item) } }
+                .onSubmit {
+                    if rows.indices.contains(selection) { go(rows[selection].item) }
+                    else if let first = rows.first { go(first.item) }
+                }
+                .onKeyPress(.downArrow) { move(1, count: rows.count); return .handled }
+                .onKeyPress(.upArrow) { move(-1, count: rows.count); return .handled }
+                .onKeyPress(.escape) { ws.showOutline = false; return .handled }
                 .padding(10)
             Divider()
             if rows.isEmpty {
@@ -79,36 +86,52 @@ struct OutlineList: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(rows) { row in
-                                Button { go(row.item) } label: { label(row) }
+                            ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
+                                Button { go(row.item) } label: { label(row, selected: idx == selection) }
                                     .buttonStyle(.plain)
                                     .id(row.id)
                             }
                         }
                         .padding(.vertical, 6)
                     }
-                    .onAppear { if let c = current { proxy.scrollTo(c.id, anchor: .center) } }
+                    .onAppear {
+                        if let c = current, let idx = rows.firstIndex(where: { $0.id == c.id }) {
+                            selection = idx
+                            proxy.scrollTo(c.id, anchor: .center)
+                        }
+                    }
+                    .onChange(of: selection) {
+                        if rows.indices.contains(selection) { proxy.scrollTo(rows[selection].id, anchor: .center) }
+                    }
                 }
             }
         }
         .frame(width: 400, height: min(520, CGFloat(max(rows.count, 4)) * 22 + 60))
         .onAppear { filterFocused = true }
+        .onChange(of: filter) { selection = 0 }
     }
 
-    private func label(_ row: Row) -> some View {
+    private func move(_ delta: Int, count: Int) {
+        guard count > 0 else { return }
+        selection = (selection + delta + count) % count
+    }
+
+    private func label(_ row: Row, selected: Bool) -> some View {
         let item = row.item
         return HStack(spacing: 6) {
-            Text(item.kind.symbolGlyph).font(.tagMono).foregroundStyle(Tint.info).frame(width: 26)
+            Text(item.kind.symbolGlyph).font(.tagMono).foregroundStyle(selected ? .white : Tint.info).frame(width: 26)
             Text(Self.name(item)).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle)
-            if item.isTest { Tag("test", tint: ChangeTier.tests.color) }
+            if item.isTest { Tag("test", tint: selected ? .white : ChangeTier.tests.color) }
             Spacer(minLength: 8)
             Text(verbatim: item.lineCount > 1 ? "\(item.range.start.line + 1)–\(item.range.end.line + 1)" : "\(item.range.start.line + 1)")
-                .font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+                .font(.caption.monospacedDigit()).foregroundStyle(selected ? .white.opacity(0.8) : .secondary)
                 .help("Lines \(item.range.start.line + 1) to \(item.range.end.line + 1), \(item.lineCount) line\(item.lineCount == 1 ? "" : "s")")
         }
+        .foregroundStyle(selected ? .white : .primary)
         .padding(.leading, CGFloat(row.depth) * 14 + 4).padding(.trailing, 8)
         .frame(height: 22)
-        .background(item.id == current?.id ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: Radius.tag, style: .continuous))
+        .background(selected ? Color.accentColor : (item.id == current?.id ? Color.accentColor.opacity(0.18) : .clear),
+                    in: RoundedRectangle(cornerRadius: Radius.tag, style: .continuous))
         .padding(.horizontal, 6)
         .contentShape(Rectangle())
     }

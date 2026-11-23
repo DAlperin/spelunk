@@ -117,6 +117,7 @@ struct CodeView: NSViewRepresentable {
         c.foldRanges = secondary ? [] : ws.foldedRanges(for: document)
         c.foldHeaders = secondary ? [:] : ws.foldHeaders(for: document)
         let display = DisplayDoc(doc: document, phantoms: phantoms, blocks: c.blocks(for: specs), folds: c.foldRanges)
+        let styleChanged = c.styleVersion != ws.styleVersion
         if c.documentID != document.id {
             // A new instance of the file already shown (a review reload, or the file edited on disk)
             // keeps the scroll position and caret.
@@ -126,14 +127,17 @@ struct CodeView: NSViewRepresentable {
             c.documentID = document.id
             c.document = document
             c.display = display
+            c.styleVersion = ws.styleVersion
             c.load(display, into: tv, keepScroll: same, shift: shift)
-        } else if c.display?.fingerprint != display.fingerprint {
-            // Same file, different inline diff (live refresh or toggled): keep the scroll position.
+        } else if c.display?.fingerprint != display.fingerprint || styleChanged {
+            // Same file, different inline diff (live refresh or toggled) or typography change: keep the scroll position.
             c.display = display
+            c.styleVersion = ws.styleVersion
             c.load(display, into: tv, keepScroll: true)
         }
         if ws.palette != nil { c.hover.hide() }
         c.diffMarkers = ws.diffMarkers(for: document)
+        c.inlineDiffs = ws.inlineDiffs(for: document)
         c.changeBars = secondary ? [:] : ws.changeBars(for: document)
         c.diagnostics = !secondary && document.isWorkingCopy ? (ws.clippy.byFile[document.path] ?? []) : []
         let markers = secondary ? (badges: [Int: Int](), pills: [Int: Int]()) : ws.pathMarkers(for: document)
@@ -173,6 +177,10 @@ struct CodeView: NSViewRepresentable {
         if c.minimapWidth?.constant != width { c.minimapWidth?.constant = width }
         c.gutter?.needsDisplay = true
         c.minimap?.needsDisplay = true
+    }
+
+    static func dismantleNSView(_ container: NSView, coordinator: Coordinator) {
+        coordinator.stopProgressiveLayout()
     }
 
     @MainActor
@@ -248,8 +256,10 @@ struct CodeView: NSViewRepresentable {
         var documentID: UUID?
         var document: SourceDocument?
         var display: DisplayDoc?
+        var styleVersion = -1
         var revealToken = -1
         var diffMarkers: [Int: DiffLineKind] = [:]
+        var inlineDiffs: (real: [Int: [NSRange]], phantom: [Int: [NSRange]]) = ([:], [:])
         var changeBars: [Int: ChangeBar] = [:]
         /// First lines of foldable functions, true where folded; the gutter draws their chevrons.
         var foldHeaders: [Int: Bool] = [:]
@@ -267,10 +277,91 @@ struct CodeView: NSViewRepresentable {
 
         let secondary: Bool
         private var syncing = false
+        private var layoutTimer: Timer?
+
+        /// Files up to this many display lines lay out contiguously on open so `tv.frame.height`
+        /// is exact immediately and scrolling to the bottom never hits an estimated clamp.
+        static let eagerLayoutLineLimit = 6_000
+        /// Characters laid out per run-loop tick on larger files (scheduled in `.common` mode so
+        /// layout finishes even while the user is actively trackpad-scrolling).
+        static let layoutChunkChars = 150_000
 
         init(ws: Workspace, secondary: Bool) {
             self.ws = ws
             self.secondary = secondary
+        }
+
+        func stopProgressiveLayout() {
+            layoutTimer?.invalidate()
+            layoutTimer = nil
+        }
+
+        private func startProgressiveLayout(in tv: NSTextView) {
+            stopProgressiveLayout()
+            let timer = Timer(timeInterval: 0.016, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.stepProgressiveLayout() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            layoutTimer = timer
+        }
+
+        private func stepProgressiveLayout() {
+            guard let tv = textView, let lm = tv.layoutManager, let storage = tv.textStorage else {
+                stopProgressiveLayout()
+                return
+            }
+            let len = storage.length
+            let start = lm.firstUnlaidCharacterIndex()
+            if start >= len {
+                lm.allowsNonContiguousLayout = false
+                tv.sizeToFit()
+                if let clip = tv.enclosingScrollView?.contentView { tv.enclosingScrollView?.reflectScrolledClipView(clip) }
+                gutter?.needsDisplay = true
+                minimap?.needsDisplay = true
+                stopProgressiveLayout()
+                return
+            }
+            let end = min(len, start + Self.layoutChunkChars)
+            lm.ensureLayout(forCharacterRange: NSRange(location: start, length: end - start))
+            tv.sizeToFit()
+            if let clip = tv.enclosingScrollView?.contentView { tv.enclosingScrollView?.reflectScrolledClipView(clip) }
+            minimap?.needsDisplay = true
+        }
+
+        /// Ensures layout is complete up to `charIndex` (or the full document when `charIndex` is
+        /// nil or near the end), updating `tv.frame.height` so scrolling never clamps early.
+        func finishLayoutIfNeeded(upTo charIndex: Int? = nil) {
+            guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer, let storage = tv.textStorage else { return }
+            let len = storage.length
+            let unlaid = lm.firstUnlaidCharacterIndex()
+            guard unlaid < len else {
+                stopProgressiveLayout()
+                return
+            }
+            if let target = charIndex, target < Int(Double(len) * 0.7) {
+                guard target >= unlaid else { return }
+                let end = min(len, target + Self.layoutChunkChars / 2)
+                lm.ensureLayout(forCharacterRange: NSRange(location: unlaid, length: end - unlaid))
+                tv.sizeToFit()
+            } else {
+                lm.allowsNonContiguousLayout = false
+                lm.ensureLayout(for: tc)
+                tv.sizeToFit()
+                stopProgressiveLayout()
+            }
+            if let clip = tv.enclosingScrollView?.contentView { tv.enclosingScrollView?.reflectScrolledClipView(clip) }
+            gutter?.needsDisplay = true
+            minimap?.needsDisplay = true
+        }
+
+        private func ensureLayoutIfNearBottom() {
+            guard let tv = textView, let lm = tv.layoutManager, let storage = tv.textStorage,
+                  lm.firstUnlaidCharacterIndex() < storage.length else { return }
+            let vis = tv.visibleRect
+            let margin = max(vis.height * 2, 1200)
+            if vis.maxY >= tv.frame.height - margin {
+                finishLayoutIfNeeded()
+            }
         }
 
         /// Set while the code moves the caret, so that does not count as the user moving it.
@@ -316,13 +407,17 @@ struct CodeView: NSViewRepresentable {
         }
 
         /// Split view: the main pane reports its top line; the old-side pane scrolls to match.
+        /// Both panes finish layout ahead of scrolling if a huge file is still laying out.
         func observeScrolling(_ clip: NSClipView) {
             if secondary {
                 ws.splitScroller = { [weak self] oldLine in self?.scrollTop(toRealLine: oldLine) }
-                return
             }
             NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.reportTopLine() }
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.ensureLayoutIfNearBottom()
+                    if !self.secondary { self.reportTopLine() }
+                }
             }
         }
 
@@ -419,6 +514,9 @@ struct CodeView: NSViewRepresentable {
                 default: break
                 }
             }
+            stopProgressiveLayout()
+            let eager = display.lines.lineCount <= Self.eagerLayoutLineLimit
+            tv.layoutManager?.allowsNonContiguousLayout = !eager
             if let storage = tv.textStorage {
                 // Emptying first keeps the copy linear: inserting style runs ahead of the old text's
                 // runs shifts all of those on every insert.
@@ -429,7 +527,11 @@ struct CodeView: NSViewRepresentable {
             }
             shown = display
             minimapWidths = Self.shapes(display)
+            if eager, let lm = tv.layoutManager, let tc = tv.textContainer {
+                lm.ensureLayout(for: tc)
+            }
             tv.sizeToFit()
+            if !eager { startProgressiveLayout(in: tv) }
             // A re-render of the same file keeps the caret on the same line, real or phantom.
             var caret = 0
             if keepScroll, !secondary, let at {
@@ -475,7 +577,7 @@ struct CodeView: NSViewRepresentable {
 
         func applyBackgrounds(selection: SourceRange?, highlights: [SourceRange]) {
             guard let tv = textView, let lm = tv.layoutManager, let doc = document, let display else { return }
-            let key = "\(documentID?.uuidString ?? "")|\(display.fingerprint)|\(String(describing: selection))|\(highlights.count)|\(highlights.first.map { "\($0)" } ?? "")|\(diffMarkers.count)|\(traceLines.sorted())"
+            let key = "\(documentID?.uuidString ?? "")|\(display.fingerprint)|\(styleVersion)|\(String(describing: selection))|\(highlights.count)|\(highlights.first.map { "\($0)" } ?? "")|\(diffMarkers.count)|\(inlineDiffs.real.count)|\(inlineDiffs.phantom.count)|\(traceLines.sorted())"
             if key == lastBackgroundKey { return }
             lastBackgroundKey = key
             let full = NSRange(location: 0, length: tv.textStorage?.length ?? 0)
@@ -492,10 +594,31 @@ struct CodeView: NSViewRepresentable {
             }
             for (line, kind) in diffMarkers where line < doc.lines.lineCount {
                 lm.addTemporaryAttribute(.backgroundColor, value: kind == .added ? Theme.added : Theme.removed, forCharacterRange: lineRange(line))
+                if let spans = inlineDiffs.real[line], !display.isFolded(line) {
+                    let dl = display.displayLine(line)
+                    let base = display.lines.lineRange(dl)
+                    let emphasis = kind == .added ? Theme.addedEmphasis : Theme.removedEmphasis
+                    for span in spans {
+                        let r = NSRange(location: base.location + span.location, length: span.length)
+                        if NSMaxRange(r) <= NSMaxRange(base) && NSMaxRange(r) <= full.length {
+                            lm.addTemporaryAttribute(.backgroundColor, value: emphasis, forCharacterRange: r)
+                        }
+                    }
+                }
             }
             for (i, e) in display.entries.enumerated() {
                 guard case .phantom(let p) = e else { continue }
                 lm.addTemporaryAttribute(.backgroundColor, value: p.kind == .added ? Theme.added : Theme.removed, forCharacterRange: displayLineRange(i))
+                if let spans = inlineDiffs.phantom[p.otherLine] {
+                    let base = display.lines.lineRange(i)
+                    let emphasis = p.kind == .added ? Theme.addedEmphasis : Theme.removedEmphasis
+                    for span in spans {
+                        let r = NSRange(location: base.location + span.location, length: span.length)
+                        if NSMaxRange(r) <= NSMaxRange(base) && NSMaxRange(r) <= full.length {
+                            lm.addTemporaryAttribute(.backgroundColor, value: emphasis, forCharacterRange: r)
+                        }
+                    }
+                }
             }
             for line in traceLines where line < doc.lines.lineCount && diffMarkers[line] == nil {
                 lm.addTemporaryAttribute(.backgroundColor, value: Theme.traceLine, forCharacterRange: lineRange(line))
@@ -513,7 +636,7 @@ struct CodeView: NSViewRepresentable {
 
         /// The last location scrolled to, in which file, and when; a re-render of that file soon after
         /// scrolls there again.
-        private var revealed: (range: SourceRange, path: String, at: Date)?
+        var revealed: (range: SourceRange, path: String, at: Date)?
 
         func reveal(_ range: SourceRange) {
             revealed = (range, document?.path ?? "", Date())
@@ -528,6 +651,7 @@ struct CodeView: NSViewRepresentable {
             let len = tv.textStorage?.length ?? 0
             let start = min(display.displayOffset(range.start), max(0, len - 1))
             guard len > 0 else { return }
+            finishLayoutIfNeeded(upTo: start)
             let g = lm.glyphIndexForCharacter(at: start)
             var rect = lm.lineFragmentUsedRect(forGlyphAt: g, effectiveRange: nil)
             rect.origin.y += tv.textContainerInset.height
@@ -601,9 +725,10 @@ struct CodeView: NSViewRepresentable {
             item("Add to Code Path") { [ws] in ws.addCurrentToTrace() }
             item("New Code Path from Here") { [ws] in ws.newCodePath(fromCursor: true) }
             item("Toggle Mark") { [ws] in ws.toggleMark() }
-            if ws.review?.pullRequest != nil {
-                item("Add Review Comment…") { [ws] in ws.draftComment() }
+            if let doc = document, ws.reviewFile(for: doc) != nil {
+                item(ws.review?.pullRequest != nil ? "Add Review Comment…" : "Add Review Note…") { [ws] in ws.draftComment() }
             }
+            item("Open in External Editor") { [ws] in ws.openInExternalEditor() }
             m.addItem(.separator())
             item("Ask Claude About This…") { [ws] in ws.openAsk() }
             if let word {
@@ -778,7 +903,10 @@ final class SourceTextView: NSTextView {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        MainActor.assumeIsolated { coordinator?.hover.hide() }
+        MainActor.assumeIsolated {
+            coordinator?.hover.hide()
+            coordinator?.revealed = nil
+        }
         super.scrollWheel(with: event)
     }
 

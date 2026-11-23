@@ -172,8 +172,9 @@ struct PeekCodeView: NSViewRepresentable {
         guard let tv = c.textView else { return }
         tv.ws = ws
         tv.steps = steps
-        if c.documentID != document.id {
+        if c.documentID != document.id || c.styleVersion != ws.styleVersion {
             c.documentID = document.id
+            c.styleVersion = ws.styleVersion
             tv.lines = document.lines
             tv.textStorage?.setAttributedString(PeekCodeView.highlighted(document))
             c.shownItem = nil
@@ -211,6 +212,7 @@ struct PeekCodeView: NSViewRepresentable {
         var textView: PeekTextView?
         var gutter: PeekGutterView?
         var documentID: UUID?
+        var styleVersion = -1
         var shownItem: String?
         var focusRequest = -1
     }

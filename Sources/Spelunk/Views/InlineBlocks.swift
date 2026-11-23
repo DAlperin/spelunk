@@ -19,7 +19,6 @@ struct InlineBlockView: View {
             }
         }
         .frame(width: CodeView.Coordinator.blockWidth, alignment: .leading)
-        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -30,7 +29,7 @@ struct Avatar: View {
         Text(String(login.prefix(2)).uppercased()).font(.caption2.weight(.bold))
             .frame(width: 22, height: 22)
             .background(Circle().fill(color.opacity(0.85)))
-            .foregroundStyle(.black.opacity(0.8))
+            .foregroundStyle(.white)
     }
 }
 
@@ -130,13 +129,15 @@ struct InlinePending: View {
     let ws: Workspace
     let comment: PendingComment
     var body: some View {
+        let hasPR = ws.review?.pullRequest != nil
+        let lineLabel = comment.startLine.map { "lines \($0)–\(comment.line)" } ?? "line \(comment.line)"
         BlockCard(accent: Tint.info) {
             HStack(alignment: .top, spacing: 8) {
                 Avatar(login: ws.github.login ?? "you", color: Tint.info)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text("You").font(.callout.weight(.semibold))
-                        Text(verbatim: "pending · line \(comment.line)").font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: "\(hasPR ? "pending" : "note") · \(lineLabel)").font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Button("Edit") {
                             ws.review?.removePending(comment.id)
@@ -152,7 +153,7 @@ struct InlinePending: View {
     }
 }
 
-/// Writes a review comment in place; ⌘↩ adds it to the pending review, ⌥⌘↩ posts it now.
+/// Writes a review comment (for a PR) or local review note in place; ⌘↩ saves it, ⌥⌘↩ posts it now (PR only).
 struct InlineComposer: View {
     let ws: Workspace
     @State private var text = ""
@@ -162,12 +163,14 @@ struct InlineComposer: View {
 
     var body: some View {
         if let d = ws.commentDraft {
+            let hasPR = ws.review?.pullRequest != nil
+            let lineLabel = d.startLine.map { "lines \($0)–\(d.line)" } ?? "line \(d.line)"
             BlockCard(accent: .accentColor) {
                 HStack(spacing: 8) {
                     Avatar(login: ws.github.login ?? "you", color: Tint.info)
                     Text("You").font(.callout.weight(.semibold))
-                    Text(verbatim: "draft · line \(d.line)").font(.caption).foregroundStyle(.secondary)
-                    if !(ws.review?.isCommentable(path: d.path, line: d.line, side: d.side) ?? true) {
+                    Text(verbatim: "\(hasPR ? "draft" : "note") · \(lineLabel)").font(.caption).foregroundStyle(.secondary)
+                    if hasPR, !(ws.review?.isCommentable(path: d.path, line: d.line, side: d.side) ?? true) {
                         Label("outside the diff; GitHub will reject it", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Tint.caution)
                     }
                 }
@@ -188,10 +191,12 @@ struct InlineComposer: View {
                     if let error { Text(error).font(.caption).foregroundStyle(Tint.negative).lineLimit(1) }
                     if posting { ProgressView().controlSize(.mini) }
                     Button("Cancel") { ws.commentDraft = nil }
-                    Button { post(d) } label: { HStack(spacing: 4) { Text("Comment now"); KeyCap("⌥⌘↩") } }
-                        .keyboardShortcut(.return, modifiers: [.command, .option])
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    Button { add(d) } label: { HStack(spacing: 4) { Text("Add to review"); KeyCap("⌘↩") } }
+                    if hasPR {
+                        Button { post(d) } label: { HStack(spacing: 4) { Text("Comment now"); KeyCap("⌥⌘↩") } }
+                            .keyboardShortcut(.return, modifiers: [.command, .option])
+                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    Button { add(d) } label: { HStack(spacing: 4) { Text(hasPR ? "Add to review" : "Add note"); KeyCap("⌘↩") } }
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.return, modifiers: .command)
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

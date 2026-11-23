@@ -4,6 +4,9 @@ import Foundation
 /// Settings (through `@AppStorage` with the same keys) and the code that reads them agree.
 enum Prefs {
     enum Key {
+        // General
+        static let externalEditor = "general.externalEditor"
+        static let externalEditorCustom = "general.externalEditorCustom"
         // Editor
         static let fontSize = "fontSize"
         static let lineSpacing = "editor.lineSpacing"
@@ -46,6 +49,8 @@ enum Prefs {
     }
 
     nonisolated(unsafe) static let defaults: [String: Any] = [
+        Key.externalEditor: "auto",
+        Key.externalEditorCustom: "",
         Key.fontSize: 13.0,
         Key.lineSpacing: 1.18,
         Key.tabWidth: 4,
@@ -87,9 +92,30 @@ enum Prefs {
     private static let registration: Void = UserDefaults.standard.register(defaults: defaults)
 
     private static var d: UserDefaults { _ = registration; return .standard }
+    static var externalEditor: String { d.string(forKey: Key.externalEditor) ?? "auto" }
+    static var externalEditorCustom: String { d.string(forKey: Key.externalEditorCustom) ?? "" }
     static var fontSize: Double { d.double(forKey: Key.fontSize) }
     static var lineSpacing: Double { d.double(forKey: Key.lineSpacing) }
     static var tabWidth: Int { max(1, d.integer(forKey: Key.tabWidth)) }
+
+    /// Updates editor font size (clamped to 9...24) and notifies open code views immediately.
+    @MainActor static func setFontSize(_ size: Double) {
+        let clamped = min(24, max(9, size.rounded()))
+        d.set(clamped, forKey: Key.fontSize)
+        notifyEditorStyleChanged()
+    }
+
+    @MainActor static func adjustFontSize(by delta: Double) {
+        setFontSize((fontSize.nonZero ?? 13.0) + delta)
+    }
+
+    @MainActor static func resetFontSize() {
+        setFontSize(13.0)
+    }
+
+    @MainActor static func notifyEditorStyleChanged() {
+        NotificationCenter.default.post(name: .editorStyleChanged, object: nil)
+    }
     static var minimap: Bool { d.bool(forKey: Key.minimap) }
     static var minimapWidth: Double { d.double(forKey: Key.minimapWidth) }
     static var hunkBoundary: Bool { d.bool(forKey: Key.hunkBoundary) }
@@ -126,4 +152,6 @@ enum Prefs {
 extension Notification.Name {
     /// Posted when an option that changes how review diffs are computed changes.
     static let diffOptionsChanged = Notification.Name("spelunk.diffOptionsChanged")
+    /// Posted when editor typography (font size, line spacing, tab width) changes.
+    static let editorStyleChanged = Notification.Name("spelunk.editorStyleChanged")
 }

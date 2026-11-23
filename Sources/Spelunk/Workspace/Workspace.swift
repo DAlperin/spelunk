@@ -119,7 +119,10 @@ final class Workspace {
     var removedLineAtCaret: Int?
     @ObservationIgnored var navGeneration = 0
     @ObservationIgnored var phantomCache: (key: String, value: [Int: [PhantomLine]])?
+    @ObservationIgnored var inlineDiffCache: (key: String, value: HunkInlineDiff)?
     @ObservationIgnored var hoverCache: [String: HoverInfo] = [:]
+    /// Bumped whenever editor typography preferences change, so open code views re-render live.
+    var styleVersion = 0
     var navReason: NavReason = .manual
     /// A description to draft a rule from as soon as the rule writer opens.
     var ruleWriterSeed: String?
@@ -296,6 +299,7 @@ final class Workspace {
     /// Bumped to focus the Claude pane's question field.
     var askFocus = 0
     var showInspector = true
+    var showSidebar = true
 
     let docs: DocumentCache
     /// rust-analyzer; other languages' servers are in `servers`.
@@ -347,10 +351,16 @@ final class Workspace {
                 for r in self.pinnedReviews { Task { await r.load() } }
             }
         }
+        editorStyleObserver = NotificationCenter.default.addObserver(forName: .editorStyleChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.styleVersion += 1
+            }
+        }
     }
 
     @ObservationIgnored private var grammarObserver: NSObjectProtocol?
     @ObservationIgnored private var diffOptionsObserver: NSObjectProtocol?
+    @ObservationIgnored private var editorStyleObserver: NSObjectProtocol?
 
     @ObservationIgnored private var reloadGeneration = 0
 
@@ -987,17 +997,12 @@ final class Workspace {
         }
     }
 
-    /// Starts a review comment on the cursor line, on whichever side of the diff is showing.
-    /// Starts a review comment at the caret, or across `lines` (1-based). A caret on an inline removed
-    /// line comments on the old side.
+    /// Starts a review comment (for a PR) or a local review note (for any review) at the caret,
+    /// or across `lines` (1-based). A caret on an inline removed line comments on the old side.
     func draftComment(lines: ClosedRange<Int>? = nil) {
         guard let r = review, let d = document else { return }
-        guard r.pullRequest != nil else {
-            statusMessage = "Comments go to a pull request, and this review has none linked"
-            return
-        }
         guard reviewFile(for: d) != nil else {
-            statusMessage = "Comments go on files of the review, and \(d.path.lastPathComponent) is not one"
+            statusMessage = "Notes go on files of the review, and \(d.path.lastPathComponent) is not one"
             return
         }
         // The composer shows in review mode.
@@ -1018,6 +1023,40 @@ final class Workspace {
         var draft = PendingComment(path: path, line: line, side: side, body: "")
         if let lines, lines.lowerBound < lines.upperBound { draft.startLine = lines.lowerBound }
         commentDraft = draft
+    }
+
+    /// Opens the currently shown file in the configured external editor at the caret's line and column.
+    func openInExternalEditor() {
+        guard let d = document else { return }
+        let url = docs.url(for: d.path)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            statusMessage = "\(d.path.lastPathComponent) does not exist in the working copy"
+            return
+        }
+        let line = (cursor?.line ?? 0) + 1
+        let col = (cursor?.col ?? 0) + 1
+        let notWC = !d.isWorkingCopy
+        Task {
+            if let msg = await ExternalEditor.open(url: url, line: line, col: col, cwd: root) {
+                statusMessage = msg
+            } else if notWC {
+                statusMessage = "Opened working copy of \(d.path.lastPathComponent):\(line)"
+            }
+        }
+    }
+
+    /// Copies the active review's pending comments / local notes as Markdown.
+    func copyReviewNotesMarkdown() {
+        guard let r = review else { return }
+        let md = r.exportPendingMarkdown(docs: docs)
+        guard !md.isEmpty else {
+            statusMessage = "No review notes to copy"
+            return
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(md, forType: .string)
+        let n = r.activePendingComments.count
+        statusMessage = "Copied \(n) review note\(n == 1 ? "" : "s") as Markdown"
     }
 
     /// Sends a working-copy document to its language server, starting the server on first use.
@@ -1225,11 +1264,12 @@ final class Workspace {
         return out
     }
 
-    /// Embedded views to show under lines of this document: review threads, your pending comments,
-    /// and the comment composer. Each is (id, zero-based line it follows).
+    /// Embedded views to show under lines of this document: review threads, your pending comments
+    /// or local notes, and the comment composer. Each is (id, zero-based line it follows).
     /// Items on the other version's lines follow their inline phantom line (`otherSide`).
     func inlineBlocks(for doc: SourceDocument) -> [(id: String, afterLine: Int, otherSide: Bool)] {
-        guard let r = review, r.pullRequest != nil || commentDraft != nil, let file = reviewedFile(doc) else { return [] }
+        guard let r = review, r.pullRequest != nil || !r.activePendingComments.isEmpty || commentDraft != nil,
+              let file = reviewedFile(doc) else { return [] }
         let side = doc.side == .old ? "LEFT" : "RIGHT"
         let otherPath = doc.side == .old ? file.newPath : file.oldPath
         /// Whether an item at (path, side) shows in this document, and on which version's lines.
@@ -1244,7 +1284,7 @@ final class Workspace {
         for t in r.pullRequest?.threads ?? [] {
             if let other = placement(t.path, t.side), let l = t.anchorLine { out.append(("thread:" + t.id, l - 1, other)) }
         }
-        for c in r.pendingForCurrentPR {
+        for c in r.activePendingComments {
             if let other = placement(c.path, c.side) { out.append(("pending:" + c.id.uuidString, c.line - 1, other)) }
         }
         // On one line: existing threads, then your pending comments, then the composer.
@@ -1252,7 +1292,7 @@ final class Workspace {
         return out.sorted { ($0.1, $0.2 ? 1 : 0, rank($0.0), $0.0) < ($1.1, $1.2 ? 1 : 0, rank($1.0), $1.0) }
     }
 
-    /// Lines carrying review threads (true when unresolved) or pending comments, for the shown side.
+    /// Lines carrying review threads (true when unresolved) or pending comments / local notes, for the shown side.
     func commentLines(for doc: SourceDocument) -> [Int: Bool] {
         guard let r = review, reviewedFile(doc) != nil else { return [:] }
         let side = doc.side == .old ? "LEFT" : "RIGHT"
@@ -1260,8 +1300,23 @@ final class Workspace {
         for t in r.pullRequest?.threads ?? [] where t.path == doc.path && t.side == side {
             if let l = t.anchorLine { out[l - 1] = (out[l - 1] ?? false) || !t.isResolved }
         }
-        for c in r.pendingForCurrentPR where c.path == doc.path && c.side == side { out[c.line - 1] = true }
+        for c in r.activePendingComments where c.path == doc.path && c.side == side { out[c.line - 1] = true }
         return out
+    }
+
+    /// Per-line word/token diff spans for a document of the review, in review mode (both Inline and Split).
+    func inlineDiffs(for doc: SourceDocument) -> (real: [Int: [NSRange]], phantom: [Int: [NSRange]]) {
+        guard let f = reviewedFile(doc) else { return ([:], [:]) }
+        let key = f.path + "|" + f.hunks.map(\.id).joined(separator: ",")
+        let diffs: HunkInlineDiff
+        if let c = inlineDiffCache, c.key == key {
+            diffs = c.value
+        } else {
+            diffs = InlineDiff.forFile(f)
+            inlineDiffCache = (key, diffs)
+        }
+        let isOld = doc.side == .old
+        return isOld ? (real: diffs.removed, phantom: diffs.added) : (real: diffs.added, phantom: diffs.removed)
     }
 
     /// Per-line diff markers for a document of the review, in review mode.

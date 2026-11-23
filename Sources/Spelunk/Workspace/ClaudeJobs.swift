@@ -150,8 +150,8 @@ extension Workspace {
         for i in jobs.indices where jobs[i].unseen { jobs[i].unseen = false }
     }
 
-    func ask(_ question: String, includeAnchor: Bool, force: Bool = false) {
-        let anchor = includeAnchor ? anchorDescription() : nil
+    func ask(_ question: String, includeAnchor: Bool, force: Bool = false, anchorOverride: String? = nil) {
+        let anchor = anchorOverride ?? (includeAnchor ? anchorDescription() : nil)
         let key = jobCacheKey(.ask, question, anchor)
         if !force, let hit = cachedJob(key) { replay(hit); return }
         var job = ClaudeJob(kind: .ask, question: question, anchor: anchor, model: ClaudeModels.label(Claude.model(for: .ask)))
@@ -162,9 +162,10 @@ extension Workspace {
         var prompt = question
         if let anchor { prompt += "\n\nI am looking at \(anchor)." }
         if let r = review { prompt += "\n\nContext: I am reviewing \(r.title) (\(r.target.label))." }
-        jobTasks[id] = Task {
+        jobTasks[id] = Task { [weak self] in
+            guard let self else { return }
             do {
-                let place = try await claudeWorkspace(reviewAtStart)
+                let place = try await self.claudeWorkspace(reviewAtStart)
                 let res = try await Claude.run(prompt: prompt + place.note, system: ClaudeTasks.askSystem, cwd: place.cwd, task: .ask,
                                                readableDirs: place.readable) { [weak self] ev in
                     Task { @MainActor in
@@ -176,18 +177,18 @@ extension Workspace {
                         }
                     }
                 }
-                finishJob(id) { $0.answer = res.text; $0.cost = res.costUSD }
+                self.finishJob(id) { $0.answer = res.text; $0.cost = res.costUSD }
             } catch {
                 if Task.isCancelled { return }
-                finishJob(id) { $0.error = error.localizedDescription }
+                self.finishJob(id) { $0.error = error.localizedDescription }
             }
         }
     }
 
     /// Generates a code path from a question. When it lands it waits in the Claude pane and the path
     /// picker until opened.
-    func generateTrace(_ question: String, includeAnchor: Bool, force: Bool = false) {
-        let anchor = includeAnchor ? anchorDescription() : nil
+    func generateTrace(_ question: String, includeAnchor: Bool, force: Bool = false, anchorOverride: String? = nil) {
+        let anchor = anchorOverride ?? (includeAnchor ? anchorDescription() : nil)
         let key = jobCacheKey(.trace, question, anchor)
         if !force, let hit = cachedJob(key) { replay(hit); return }
         let reviewAtStart = review
@@ -195,9 +196,10 @@ extension Workspace {
         job.cacheKey = key
         let id = job.id
         jobs.append(job)
-        jobTasks[id] = Task {
+        jobTasks[id] = Task { [weak self] in
+            guard let self else { return }
             do {
-                let place = try await claudeWorkspace(reviewAtStart)
+                let place = try await self.claudeWorkspace(reviewAtStart)
                 let res = try await Claude.run(prompt: ClaudeTasks.tracePrompt(question: question, anchor: anchor) + place.note,
                                                system: ClaudeTasks.traceSystem, cwd: place.cwd, task: .trace, schema: ClaudeTasks.traceSchema,
                                                readableDirs: place.readable) { [weak self] ev in
@@ -206,22 +208,22 @@ extension Workspace {
                     }
                 }
                 let resp = try Claude.decode(ClaudeTasks.TraceResponse.self, from: res)
-                let trace = ClaudeTasks.materialize(resp, question: question, docs: place.cwd == root ? docs : DocumentCache(root: place.cwd),
-                                                    version: place.cwd == root ? nil : reviewAtStart?.headVersion)
-                let previous = traces.activeID, previousStep = traces.currentStep
-                traces.add(trace)
+                let trace = ClaudeTasks.materialize(resp, question: question, docs: place.cwd == self.root ? self.docs : DocumentCache(root: place.cwd),
+                                                    version: place.cwd == self.root ? nil : reviewAtStart?.headVersion)
+                let previous = self.traces.activeID, previousStep = self.traces.currentStep
+                self.traces.add(trace)
                 // A finished path never moves the editor; it waits to be opened.
-                traces.activeID = previous
-                traces.currentStep = previousStep
-                finishJob(id) {
+                self.traces.activeID = previous
+                self.traces.currentStep = previousStep
+                self.finishJob(id) {
                     $0.traceID = trace.id
                     $0.cost = res.costUSD
                     $0.answer = String(format: "%d steps, %d verified", trace.steps.count, trace.steps.filter(\.verified).count)
                 }
-                statusMessage = "Code path ready: \(trace.title)"
+                self.statusMessage = "Code path ready: \(trace.title)"
             } catch {
                 if Task.isCancelled { return }
-                finishJob(id) { $0.error = error.localizedDescription }
+                self.finishJob(id) { $0.error = error.localizedDescription }
             }
         }
     }

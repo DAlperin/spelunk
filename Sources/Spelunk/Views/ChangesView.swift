@@ -259,6 +259,9 @@ struct ChangesView: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().controlSize(.small)
                 .id(review.pullRequest != nil)
+                if review.listMode != .threads {
+                    ReviewFilterBar(review: review)
+                }
             }
             if !review.ruleErrors.isEmpty {
                 Label(review.ruleErrors.count == 1 ? "1 rule error" : "\(review.ruleErrors.count) rule errors", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Tint.negative)
@@ -344,58 +347,91 @@ struct ChangesView: View {
     }
 
     var tierList: some View {
-        List(selection: selection) {
-            if review.grouping || review.groupState != nil {
-                HStack(spacing: 4) {
-                    if review.grouping { ProgressView().controlSize(.mini) }
-                    Text(review.groupState ?? "").lineLimit(1).truncationMode(.tail)
+        let filtering = review.isFiltering
+        let sections: [(tier: ChangeTier, items: [TierSection.Item], hunks: [Hunk])] = review.tierSections.compactMap { section in
+            if !filtering { return (section.tier, section.items, section.hunks) }
+            var items: [TierSection.Item] = []
+            var keptHunks: [Hunk] = []
+            for item in section.items {
+                switch item {
+                case .hunk(let h):
+                    if review.matchesFilter(h) {
+                        items.append(.hunk(h))
+                        keptHunks.append(h)
+                    }
+                case .group(let g, let members):
+                    let matched = members.filter(review.matchesFilter)
+                    if !matched.isEmpty {
+                        items.append(.group(g, matched))
+                        keptHunks.append(contentsOf: matched)
+                    }
                 }
-                .font(.caption).foregroundStyle(Tint.claude).selectionDisabled()
             }
-            ForEach(review.tierSections) { section in
-                let hs = section.hunks
-                Section {
-                    ForEach(section.items) { item in
-                        switch item {
-                        case .hunk(let h):
-                            ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id)
-                        case .group(let g, let members):
-                            GroupRow(review: review, group: g, hunks: members, shown: ws.reviewPage == .group(g.id)) { ws.toggleCards(.group(g.id)) }
+            return items.isEmpty ? nil : (section.tier, items, keptHunks)
+        }
+        let low = ChangeTier.lowSignal.flatMap { review.hunks(in: $0) }.filter { !filtering || review.matchesFilter($0) }
+        return Group {
+            if filtering && sections.isEmpty && low.isEmpty {
+                SidebarMessage(icon: "line.3.horizontal.decrease.circle", title: "No matching hunks",
+                               detail: "Try clearing the filter or showing viewed hunks.") {
+                    Button("Clear filters") { review.clearFilters() }
+                }
+            } else {
+                List(selection: selection) {
+                    if review.grouping || review.groupState != nil {
+                        HStack(spacing: 4) {
+                            if review.grouping { ProgressView().controlSize(.mini) }
+                            Text(review.groupState ?? "").lineLimit(1).truncationMode(.tail)
+                        }
+                        .font(.caption).foregroundStyle(Tint.claude).selectionDisabled()
+                    }
+                    ForEach(sections, id: \.tier) { section in
+                        let hs = section.hunks
+                        Section {
+                            ForEach(section.items) { item in
+                                switch item {
+                                case .hunk(let h):
+                                    ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id)
+                                case .group(let g, let members):
+                                    GroupRow(review: review, group: g, hunks: members, shown: ws.reviewPage == .group(g.id)) { ws.toggleCards(.group(g.id)) }
+                                        .selectionDisabled()
+                                    if filtering || review.expandedGroups.contains(g.id) {
+                                        ForEach(members) { h in
+                                            ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id, showTier: review.tier(of: h) != section.tier)
+                                                .padding(.leading, 14)
+                                                .overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.25)).frame(width: 1.5).padding(.leading, 5) }
+                                                .tag(h.id).id(h.id)
+                                        }
+                                    }
+                                }
+                            }
+                        } header: {
+                            HStack(spacing: 5) {
+                                Image(systemName: section.tier.glyph).font(.glyph).foregroundStyle(section.tier.color)
+                                Text(section.tier.title).foregroundStyle(section.tier.color)
+                                Spacer()
+                                Text(verbatim: "\(hs.filter(review.isViewed).count)/\(hs.count)").foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if !low.isEmpty {
+                        Section {
+                            LowSignalBox(review: review, hunks: low, open: $review.showLowSignal, shown: ws.reviewPage == .lowSignal) { ws.toggleCards(.lowSignal) }
                                 .selectionDisabled()
-                            if review.expandedGroups.contains(g.id) {
-                                ForEach(members) { h in
-                                    ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id, showTier: review.tier(of: h) != section.tier)
-                                        .padding(.leading, 14)
-                                        .overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.25)).frame(width: 1.5).padding(.leading, 5) }
-                                        .tag(h.id).id(h.id)
+                            if filtering || review.showLowSignal {
+                                ForEach(ChangeTier.lowSignal) { tier in
+                                    ForEach(review.hunks(in: tier).filter { !filtering || review.matchesFilter($0) }) { h in
+                                        LowSignalRow(review: review, hunk: h).tag(h.id).id(h.id)
+                                    }
                                 }
                             }
                         }
                     }
-                } header: {
-                    HStack(spacing: 5) {
-                        Image(systemName: section.tier.glyph).font(.glyph).foregroundStyle(section.tier.color)
-                        Text(section.tier.title).foregroundStyle(section.tier.color)
-                        Spacer()
-                        Text(verbatim: "\(hs.filter(review.isViewed).count)/\(hs.count)").foregroundStyle(.secondary)
-                    }
                 }
-            }
-            let low = ChangeTier.lowSignal.flatMap { review.hunks(in: $0) }
-            if !low.isEmpty {
-                Section {
-                    LowSignalBox(review: review, hunks: low, open: $review.showLowSignal, shown: ws.reviewPage == .lowSignal) { ws.toggleCards(.lowSignal) }
-                        .selectionDisabled()
-                    if review.showLowSignal {
-                        ForEach(ChangeTier.lowSignal) { tier in
-                            ForEach(review.hunks(in: tier)) { h in LowSignalRow(review: review, hunk: h).tag(h.id).id(h.id) }
-                        }
-                    }
-                }
+                .listStyle(.sidebar)
+                .modifier(FollowsSelection(id: ws.selectedHunkID))
             }
         }
-        .listStyle(.sidebar)
-        .modifier(FollowsSelection(id: ws.selectedHunkID))
     }
 
     @ViewBuilder func row(_ h: Hunk) -> some View {
@@ -404,25 +440,42 @@ struct ChangesView: View {
     }
 
     var fileList: some View {
-        List(selection: selection) {
-            ForEach(review.files.sorted { review.fileTier($0) < review.fileTier($1) }) { f in
-                Section {
-                    ForEach(f.hunks) { h in
-                        if review.tier(of: h).isLowSignal { LowSignalRow(review: review, hunk: h).tag(h.id).id(h.id) }
-                        else { ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id) }
-                    }
-                } header: {
-                    HStack {
-                        Image(systemName: review.fileTier(f).glyph).font(.glyph).foregroundStyle(review.fileTier(f).color)
-                        Text(f.path).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Text(verbatim: "+\(f.addedCount) −\(f.removedCount)").font(.caption2.monospaced()).foregroundStyle(.secondary)
+        let filtering = review.isFiltering
+        let visibleFiles: [(file: FileDiff, hunks: [Hunk])] = review.files
+            .sorted { review.fileTier($0) < review.fileTier($1) }
+            .compactMap { f in
+                let hs = filtering ? f.hunks.filter(review.matchesFilter) : f.hunks
+                return hs.isEmpty ? nil : (f, hs)
+            }
+        return Group {
+            if filtering && visibleFiles.isEmpty {
+                SidebarMessage(icon: "line.3.horizontal.decrease.circle", title: "No matching hunks",
+                               detail: "Try clearing the filter or showing viewed hunks.") {
+                    Button("Clear filters") { review.clearFilters() }
+                }
+            } else {
+                List(selection: selection) {
+                    ForEach(visibleFiles, id: \.file.id) { entry in
+                        let f = entry.file
+                        Section {
+                            ForEach(entry.hunks) { h in
+                                if review.tier(of: h).isLowSignal { LowSignalRow(review: review, hunk: h).tag(h.id).id(h.id) }
+                                else { ImportantHunkRow(review: review, hunk: h, selected: ws.selectedHunkID == h.id).tag(h.id).id(h.id) }
+                            }
+                        } header: {
+                            HStack {
+                                Image(systemName: review.fileTier(f).glyph).font(.glyph).foregroundStyle(review.fileTier(f).color)
+                                Text(f.path).lineLimit(1).truncationMode(.middle)
+                                Spacer()
+                                Text(verbatim: "+\(f.addedCount) −\(f.removedCount)").font(.caption2.monospaced()).foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
+                .listStyle(.sidebar)
+                .modifier(FollowsSelection(id: ws.selectedHunkID))
             }
         }
-        .listStyle(.sidebar)
-        .modifier(FollowsSelection(id: ws.selectedHunkID))
     }
 }
 
@@ -503,9 +556,70 @@ struct GroupHeader: View {
     }
 }
 
-/// One proportional bar for the tier mix, with a line of non-zero counts.
+/// Compact filter bar for the review list: text query, unviewed-only toggle, and active tier chip.
+struct ReviewFilterBar: View {
+    @Bindable var review: ReviewSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                HStack(spacing: 4) {
+                    Image(systemName: "magnifyingglass").font(.caption2).foregroundStyle(.secondary)
+                    TextField("Filter hunks…", text: $review.filterQuery)
+                        .textFieldStyle(.plain)
+                        .font(.caption)
+                        .onKeyPress(.escape) { review.filterQuery = ""; return .handled }
+                    if !review.filterQuery.isEmpty {
+                        Button { review.filterQuery = "" } label: { Image(systemName: "xmark.circle.fill").font(.caption2) }
+                            .buttonStyle(.borderless).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Color.secondary.opacity(0.08)))
+                Button { review.filterUnviewedOnly.toggle() } label: {
+                    Text("Unviewed")
+                        .font(.caption2.weight(review.filterUnviewedOnly ? .semibold : .regular))
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .foregroundStyle(review.filterUnviewedOnly ? Color.white : Color.secondary)
+                        .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous)
+                            .fill(review.filterUnviewedOnly ? Color.accentColor : Color.secondary.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help("Show only hunks not yet marked viewed")
+            }
+            if let tf = review.filterTier {
+                HStack(spacing: 4) {
+                    Text("Tier:").font(.caption2).foregroundStyle(.secondary)
+                    Button { review.filterTier = nil } label: {
+                        HStack(spacing: 3) {
+                            Text(tf.label)
+                            Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                        }
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(tierColor(tf).opacity(0.16), in: Capsule())
+                        .foregroundStyle(tierColor(tf))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Click to show all tiers")
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private func tierColor(_ tf: ReviewSession.TierFilter) -> Color {
+        switch tf {
+        case .tier(let t): t.color
+        case .lowSignal: .secondary
+        }
+    }
+}
+
+/// One proportional bar for the tier mix, with clickable segments and counts to filter by tier.
 struct ImportanceBar: View {
-    let review: ReviewSession
+    @Bindable var review: ReviewSession
 
     var body: some View {
         let counts = ChangeTier.important.map { ($0, review.hunks(in: $0).count) }
@@ -515,21 +629,53 @@ struct ImportanceBar: View {
             GeometryReader { g in
                 HStack(spacing: 2) {
                     ForEach(counts.filter { $0.1 > 0 }, id: \.0) { t, n in
-                        RoundedRectangle(cornerRadius: 2).fill(t.color).frame(width: max(4, g.size.width * CGFloat(n) / CGFloat(total)))
+                        let selected = review.filterTier == .tier(t)
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(t.color.opacity(review.filterTier == nil || selected ? 1 : 0.3))
+                            .frame(width: max(4, g.size.width * CGFloat(n) / CGFloat(total)))
+                            .onTapGesture { toggle(.tier(t)) }
+                            .help("Click to filter to \(t.title.lowercased()) hunks")
                     }
-                    if low > 0 { RoundedRectangle(cornerRadius: 2).fill(Color.secondary.opacity(0.35)) }
+                    if low > 0 {
+                        let selected = review.filterTier == .lowSignal
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Color.secondary.opacity(review.filterTier == nil || selected ? 0.35 : 0.14))
+                            .onTapGesture { toggle(.lowSignal) }
+                            .help("Click to filter to low-signal hunks")
+                    }
                 }
             }
             .frame(height: 5)
             HStack(spacing: 4) {
                 ForEach(counts.filter { $0.1 > 0 }, id: \.0) { t, n in
-                    Text(verbatim: "\(n) \(t.title.lowercased())").foregroundStyle(t.color).fixedSize()
+                    let selected = review.filterTier == .tier(t)
+                    Button { toggle(.tier(t)) } label: {
+                        Text(verbatim: "\(n) \(t.title.lowercased())")
+                            .fontWeight(selected ? .semibold : .regular)
+                            .underline(selected)
+                            .foregroundStyle(t.color.opacity(review.filterTier == nil || selected ? 1 : 0.5))
+                    }
+                    .buttonStyle(.plain).fixedSize()
+                    .help("Filter to \(t.title.lowercased()) hunks")
                     Text("·").foregroundStyle(.tertiary)
                 }
-                Text(verbatim: "\(low) low-signal").foregroundStyle(.secondary).fixedSize()
+                let lowSelected = review.filterTier == .lowSignal
+                Button { toggle(.lowSignal) } label: {
+                    Text(verbatim: "\(low) low-signal")
+                        .fontWeight(lowSelected ? .semibold : .regular)
+                        .underline(lowSelected)
+                        .foregroundStyle(Color.secondary.opacity(review.filterTier == nil || lowSelected ? 1 : 0.5))
+                }
+                .buttonStyle(.plain).fixedSize()
+                .disabled(low == 0)
+                .help("Filter to low-signal hunks")
             }
             .font(.caption).lineLimit(1)
         }
+    }
+
+    private func toggle(_ tf: ReviewSession.TierFilter) {
+        review.filterTier = review.filterTier == tf ? nil : tf
     }
 }
 

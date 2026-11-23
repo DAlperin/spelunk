@@ -153,19 +153,24 @@ struct ExcerptCard: View {
     private var code: some View {
         let _ = documentsLoaded
         let excerpt = HunkExcerpt(hunk)
+        let inlineDiff = InlineDiff.forHunk(hunk)
         let file = review.file(for: hunk)
         let old = file.flatMap { review.cachedDocument($0.oldPath, side: .old) }
         let new = file.flatMap { review.cachedDocument($0.newPath, side: .new) }
         let font = Font(Theme.codeFont.withSize(12))
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(excerpt.lines.enumerated()), id: \.offset) { _, l in
+                let emphasis: [NSRange] = l.kind == .added ? (inlineDiff.added[l.line] ?? [])
+                    : l.kind == .removed ? (inlineDiff.removed[l.line] ?? []) : []
+                let emphasisColor: NSColor? = l.kind == .added ? Theme.addedEmphasis
+                    : l.kind == .removed ? Theme.removedEmphasis : nil
                 HStack(spacing: 0) {
                     Rectangle().fill(marker(l.kind)).frame(width: 3)
                     Text(verbatim: String(l.line + 1)).foregroundStyle(Color(nsColor: Theme.gutterText))
                         .frame(width: 44, alignment: .trailing)
                     Text(verbatim: l.kind == .added ? "+" : l.kind == .removed ? "−" : "").foregroundStyle(marker(l.kind))
                         .frame(width: 18)
-                    Text(Self.highlighted(l, in: l.kind == .removed ? old : new)).lineLimit(1).truncationMode(.tail)
+                    Text(Self.highlighted(l, in: l.kind == .removed ? old : new, emphasis: emphasis, emphasisColor: emphasisColor)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
                 }
                 .frame(height: Self.lineHeight)
@@ -189,26 +194,43 @@ struct ExcerptCard: View {
         }
     }
 
-    /// The line in the editor's syntax colors, from the parse of the version it belongs to. A line
-    /// whose text is not that version's line (a document from before a reload) stays uncolored.
-    static func highlighted(_ l: ExcerptLine, in doc: SourceDocument?) -> AttributedString {
+    /// The line in the editor's syntax colors, from the parse of the version it belongs to, with
+    /// optional intra-line diff emphasis on changed character spans.
+    static func highlighted(_ l: ExcerptLine, in doc: SourceDocument?, emphasis: [NSRange] = [], emphasisColor: NSColor? = nil) -> AttributedString {
         let ns = l.text as NSString
-        func piece(_ range: NSRange, _ color: NSColor) -> AttributedString {
+        func piece(_ range: NSRange, _ color: NSColor, bg: NSColor? = nil) -> AttributedString {
             var s = AttributedString(ns.substring(with: range).replacingOccurrences(of: "\t", with: "    "))
             s.foregroundColor = Color(nsColor: color)
+            if let bg { s.backgroundColor = Color(nsColor: bg) }
             return s
         }
+        func emit(_ range: NSRange, _ color: NSColor) -> AttributedString {
+            guard let bg = emphasisColor, !emphasis.isEmpty else { return piece(range, color) }
+            var out = AttributedString()
+            var cur = range.location
+            let end = NSMaxRange(range)
+            for e in emphasis {
+                let inter = NSIntersectionRange(NSRange(location: cur, length: max(0, end - cur)), e)
+                if inter.length > 0 {
+                    if inter.location > cur { out += piece(NSRange(location: cur, length: inter.location - cur), color) }
+                    out += piece(inter, color, bg: bg)
+                    cur = NSMaxRange(inter)
+                }
+            }
+            if cur < end { out += piece(NSRange(location: cur, length: end - cur), color) }
+            return out
+        }
         guard let doc, l.line < doc.lines.lineCount, doc.lineText(l.line) == l.text else {
-            return piece(NSRange(location: 0, length: ns.length), Theme.text)
+            return emit(NSRange(location: 0, length: ns.length), Theme.text)
         }
         var out = AttributedString()
         var at = 0
         for t in doc.lineTokens(l.line) where t.range.location >= at && NSMaxRange(t.range) <= ns.length {
-            if t.range.location > at { out += piece(NSRange(location: at, length: t.range.location - at), Theme.text) }
-            out += piece(t.range, Theme.color(t.kind))
+            if t.range.location > at { out += emit(NSRange(location: at, length: t.range.location - at), Theme.text) }
+            out += emit(t.range, Theme.color(t.kind))
             at = NSMaxRange(t.range)
         }
-        if at < ns.length { out += piece(NSRange(location: at, length: ns.length - at), Theme.text) }
+        if at < ns.length { out += emit(NSRange(location: at, length: ns.length - at), Theme.text) }
         return out
     }
 

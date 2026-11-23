@@ -28,6 +28,9 @@ struct SpelunkApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Window") { model.newWindow() }.keyboardShortcut("n")
                 Button("Open Repository…") { model.openPanel() }.keyboardShortcut("o")
+                Button("Open in External Editor") { model.workspace?.openInExternalEditor() }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+                    .disabled(model.workspace?.document == nil)
                 Divider()
                 Button("Switch Bookmark…") { model.workspace?.showBookmarkSwitcher = true }
                     .keyboardShortcut("b", modifiers: [.command, .control])
@@ -39,6 +42,22 @@ struct SpelunkApp: App {
                     .disabled(model.workspace?.vcs.kind != .jj)
             }
             CommandGroup(after: .toolbar) {
+                Button(model.workspace?.showSidebar == false ? "Show Sidebar" : "Hide Sidebar") {
+                    model.workspace?.showSidebar.toggle()
+                }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+                Button(model.workspace?.showInspector == false ? "Show Inspector" : "Hide Inspector") {
+                    model.workspace?.showInspector.toggle()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                Divider()
+                Button("Zoom In") { Prefs.adjustFontSize(by: 1) }
+                    .keyboardShortcut("=", modifiers: [.command])
+                Button("Zoom Out") { Prefs.adjustFontSize(by: -1) }
+                    .keyboardShortcut("-", modifiers: [.command])
+                Button("Actual Size") { Prefs.resetFontSize() }
+                    .keyboardShortcut("0", modifiers: [.command])
+                Divider()
                 Button(model.workspace?.showsMarkdownPreview == true ? "Show Markdown Source" : "Show Markdown Preview") {
                     if let ws = model.workspace { ws.setMarkdownPreview(!ws.showsMarkdownPreview) }
                 }
@@ -116,6 +135,10 @@ struct SpelunkApp: App {
                 Button("Mark Hunk Viewed") {
                     if let ws = model.workspace, let id = ws.selectedHunkID { ws.review?.toggleViewed(id); ReviewNav.next(ws) }
                 }.keyboardShortcut("v", modifiers: [.command, .shift])
+                Button("Copy Review Notes as Markdown") {
+                    model.workspace?.copyReviewNotesMarkdown()
+                }
+                .disabled(model.workspace?.review?.activePendingComments.isEmpty ?? true)
             }
             CommandMenu("Claude") {
                 Button("Ask…") { model.workspace?.openAsk() }.keyboardShortcut("l", modifiers: [.command])
@@ -301,15 +324,18 @@ extension Notification.Name {
 
 enum ReviewNav {
     /// Every hunk in the order the review list shows it: by file, or by importance with related
-    /// hunks kept together, then low-signal ones.
+    /// hunks kept together, then low-signal ones. Respects any active review list filter.
     @MainActor static func ordered(_ ws: Workspace, importantOnly: Bool = false) -> [Hunk] {
         guard let r = ws.review else { return [] }
+        let all: [Hunk]
         if r.listMode == .files {
             let hs = r.files.sorted { r.fileTier($0) < r.fileTier($1) }.flatMap(\.hunks)
-            return importantOnly ? hs.filter { !r.tier(of: $0).isLowSignal } : hs
+            all = importantOnly ? hs.filter { !r.tier(of: $0).isLowSignal } : hs
+        } else {
+            let main = r.tierSections.flatMap(\.hunks)
+            all = importantOnly ? main : main + ChangeTier.lowSignal.flatMap { r.hunks(in: $0) }
         }
-        let main = r.tierSections.flatMap(\.hunks)
-        return importantOnly ? main : main + ChangeTier.lowSignal.flatMap { r.hunks(in: $0) }
+        return r.isFiltering ? all.filter(r.matchesFilter) : all
     }
 
     @MainActor static func next(_ ws: Workspace) { step(ws, 1, importantOnly: false) }

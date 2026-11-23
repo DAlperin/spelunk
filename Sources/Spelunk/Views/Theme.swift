@@ -19,6 +19,8 @@ enum Theme {
     static let occurrence = dynamic(hex(0x0969da, 0.13), hex(0x58a6ff, 0.2))
     static let added = dynamic(hex(0x1a7f37, 0.12), hex(0x2ea043, 0.18))
     static let removed = dynamic(hex(0xcf222e, 0.11), hex(0xf85149, 0.17))
+    static let addedEmphasis = dynamic(hex(0x1a7f37, 0.28), hex(0x2ea043, 0.40))
+    static let removedEmphasis = dynamic(hex(0xcf222e, 0.25), hex(0xf85149, 0.40))
     static let addedMarker = dynamic(hex(0x1a7f37), hex(0x3fb950))
     static let removedMarker = dynamic(hex(0xcf222e), hex(0xf85149))
     static let modifiedMarker = dynamic(hex(0x0969da), hex(0x58a6ff))

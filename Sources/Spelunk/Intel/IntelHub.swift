@@ -158,21 +158,25 @@ final class IntelHub {
     }
 
     /// Finds items named `name` by grepping for item keywords, then confirming against the parsed outline.
-    func syntaxDefinitions(name: String, near path: String) async -> [CodeLocation] {
+    func syntaxDefinitions(name: String, near path: String, prefixMatch: Bool = false) async -> [CodeLocation] {
         guard !name.isEmpty, name.first?.isLetter == true || name.first == "_" else { return [] }
         let profile = searchProfile(path)
-        let pattern = "(" + profile.items + #")\s+"# + NSRegularExpression.escapedPattern(for: name) + #"\b"#
+        let suffix = prefixMatch ? "" : #"\b"#
+        let pattern = "(" + profile.items + #")\s+"# + NSRegularExpression.escapedPattern(for: name) + suffix
         var opts = TextSearch.Options()
         opts.regex = true
-        opts.caseSensitive = true
+        opts.caseSensitive = !prefixMatch
         opts.globs = [profile.glob]
         opts.limit = 50
         let hits = (try? await TextSearch.search(root: root, query: pattern, options: opts)) ?? []
         let found = await docs.documents(hits.map(\.path))
         var out: [CodeLocation] = []
+        let lower = name.lowercased()
         for h in hits {
             guard let doc = found[h.path] else { continue }
-            if let item = doc.syntax.flatOutline.first(where: { $0.name == name && $0.nameRange.start.line == h.line }) {
+            if let item = doc.syntax.flatOutline.first(where: {
+                $0.nameRange.start.line == h.line && (prefixMatch ? $0.name.lowercased().contains(lower) : $0.name == name)
+            }) {
                 out.append(CodeLocation(path: h.path, range: item.nameRange))
             }
         }

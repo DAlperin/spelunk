@@ -231,6 +231,7 @@ extension CodeView.Coordinator {
     func centerOn(displayLine l: Int) {
         guard let tv = textView, let lm = tv.layoutManager, let display, let clip = tv.enclosingScrollView?.contentView, display.ns.length > 0 else { return }
         let off = display.lines.starts[min(l, display.lines.lineCount - 1)]
+        finishLayoutIfNeeded(upTo: off)
         let g = lm.glyphIndexForCharacter(at: min(off, display.ns.length - 1))
         let rect = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
         let maxY = max(0, tv.frame.height - clip.bounds.height)

@@ -118,6 +118,54 @@ final class ReviewSession {
     var listMode: ListMode = ListMode(rawValue: UserDefaults.standard.string(forKey: "review.listMode") ?? "") ?? .importance {
         didSet { if listMode != .threads { UserDefaults.standard.set(listMode.rawValue, forKey: "review.listMode") } }
     }
+    /// Optional tier filter triggered from the importance bar.
+    enum TierFilter: Equatable {
+        case tier(ChangeTier)
+        case lowSignal
+
+        var label: String {
+            switch self {
+            case .tier(let t): t.title
+            case .lowSignal: "Low signal"
+            }
+        }
+
+        func matches(_ t: ChangeTier) -> Bool {
+            switch self {
+            case .tier(let target): t == target
+            case .lowSignal: t.isLowSignal
+            }
+        }
+    }
+    /// Session-local filters for the review sidebar list.
+    var filterQuery = ""
+    var filterUnviewedOnly = false
+    var filterTier: TierFilter?
+
+    var isFiltering: Bool {
+        !filterQuery.trimmingCharacters(in: .whitespaces).isEmpty || filterUnviewedOnly || filterTier != nil
+    }
+
+    func clearFilters() {
+        filterQuery = ""
+        filterUnviewedOnly = false
+        filterTier = nil
+    }
+
+    func matchesFilter(_ h: Hunk) -> Bool {
+        if filterUnviewedOnly && isViewed(h) { return false }
+        if let tf = filterTier, !tf.matches(tier(of: h)) { return false }
+        let q = filterQuery.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return true }
+        let haystack = [
+            h.path,
+            analyses[h.id]?.enclosing ?? "",
+            summary(of: h),
+            tier(of: h).title,
+            groups(containing: h).map(\.title).joined(separator: " "),
+        ].joined(separator: " ").lowercased()
+        return q.split(separator: " ").allSatisfy { haystack.contains($0) }
+    }
     /// Commits in the review's range, oldest first (empty for a single commit).
     var rangeCommits: [RangeCommit] = []
     /// One commit of the range being shown on its own, or nil for the whole range.
@@ -699,7 +747,7 @@ final class ReviewSession {
 
     func pending(for h: Hunk) -> [PendingComment] {
         guard let f = file(for: h) else { return [] }
-        return pendingForCurrentPR.filter { c in
+        return activePendingComments.filter { c in
             c.side == "LEFT"
                 ? c.path == f.oldPath && c.line >= h.oldStart && c.line < h.oldStart + max(1, h.oldCount)
                 : c.path == f.newPath && c.line >= h.newStart && c.line < h.newStart + max(1, h.newCount)
@@ -718,7 +766,8 @@ final class ReviewSession {
     }
 
     /// Drafts are stamped with the pull request and head they were written against, so they can only
-    /// ever be submitted there.
+    /// ever be submitted there. Local reviews leave `prNumber` nil so notes can be exported as
+    /// Markdown or promoted if a PR is linked later.
     func addPending(_ c: PendingComment) {
         var c = c
         c.prNumber = c.prNumber ?? pullRequest?.number
@@ -732,7 +781,35 @@ final class ReviewSession {
         guard let pr = pullRequest else { return [] }
         return pendingComments.filter { $0.prNumber == nil || $0.prNumber == pr.number }
     }
+
+    /// Pending comments (for a PR) or local review notes (when no PR is attached).
+    var activePendingComments: [PendingComment] {
+        if let pr = pullRequest {
+            return pendingComments.filter { $0.prNumber == nil || $0.prNumber == pr.number }
+        }
+        return pendingComments.filter { $0.prNumber == nil }
+    }
+
     func removePending(_ id: UUID) { pendingComments.removeAll { $0.id == id }; save() }
+
+    func clearPendingComments() {
+        let ids = Set(activePendingComments.map(\.id))
+        pendingComments.removeAll { ids.contains($0.id) }
+        save()
+    }
+
+    /// Formats all active pending comments / local review notes as Markdown with code snippets.
+    func exportPendingMarkdown(docs: DocumentCache) -> String {
+        ReviewNotesExport.markdown(title: title, targetLabel: shortLabel, comments: activePendingComments) { c in
+            let side: Side = c.side == "LEFT" ? .old : .new
+            let doc = cachedDocument(c.path, side: side) ?? (side == .new && afterIsWorkingCopy ? docs.document(c.path) : nil)
+            guard let doc else { return nil }
+            let start = max(0, (c.startLine ?? c.line) - 1)
+            let end = min(doc.lines.lineCount - 1, max(start, c.line - 1))
+            guard start <= end, end < doc.lines.lineCount else { return nil }
+            return (start...end).map { doc.lineText($0) }.joined(separator: "\n")
+        }
+    }
 
     func submit(event: GitHubService.ReviewEvent, body: String) async throws {
         guard let github, let pr = pullRequest else { throw ClaudeError(message: "Not a GitHub pull request review") }

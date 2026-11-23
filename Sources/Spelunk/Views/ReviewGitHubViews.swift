@@ -269,7 +269,8 @@ struct SubmitReviewSheet: View {
     }
 }
 
-/// The review you are building: drafted comments as jump links, the verdict, and Submit.
+/// The review you are building: drafted comments or local review notes as jump links, Markdown
+/// export, and (when a pull request is attached) the verdict and Submit.
 struct PendingReviewBar: View {
     @Bindable var ws: Workspace
     @Bindable var review: ReviewSession
@@ -279,36 +280,58 @@ struct PendingReviewBar: View {
     @State private var posting = false
     @State private var error: String?
 
+    private var comments: [PendingComment] { review.activePendingComments }
+    private var hasPR: Bool { review.pullRequest != nil }
+
     var body: some View {
         HStack(spacing: 8) {
-            Text("Pending review").font(.callout.weight(.semibold))
-            Text(verbatim: review.pendingForCurrentPR.count == 1 ? "1 comment" : "\(review.pendingForCurrentPR.count) comments").font(.caption).foregroundStyle(.secondary)
+            Text(hasPR ? "Pending review" : "Review notes").font(.callout.weight(.semibold))
+            Text(verbatim: countLabel).font(.caption).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
-                    ForEach(review.pendingForCurrentPR) { c in
-                        Button(c.path.lastPathComponent + ":" + String(c.line)) { ws.jump(to: c) }
+                    ForEach(comments) { c in
+                        let loc = c.startLine.map { "\($0)–\(c.line)" } ?? String(c.line)
+                        Button(c.path.lastPathComponent + ":" + loc) { ws.jump(to: c) }
                             .buttonStyle(.bordered).controlSize(.small).font(.caption.monospaced())
                     }
                 }
             }
-            Picker("", selection: $event) {
-                ForEach(GitHubService.ReviewEvent.allCases) { Text($0.label).tag($0) }
+            if !comments.isEmpty {
+                Button { ws.copyReviewNotesMarkdown() } label: {
+                    Label("Copy Markdown", systemImage: "doc.on.doc")
+                }
+                .controlSize(.small).fixedSize()
+                .help("Copy all review notes as Markdown with file:line references and code snippets")
             }
-            .pickerStyle(.segmented).labelsHidden().fixedSize()
-            if posting { ProgressView().controlSize(.small) }
-            Button { confirming = true } label: { Text("Submit…") }
-                .buttonStyle(.borderedProminent).controlSize(.small).fixedSize()
-                .help("Submit the review (⇧⌘↩)")
-                .keyboardShortcut(.return, modifiers: [.command, .shift])
-                .disabled(posting || (event == .comment && review.pendingForCurrentPR.isEmpty))
+            if hasPR {
+                Picker("", selection: $event) {
+                    ForEach(GitHubService.ReviewEvent.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                if posting { ProgressView().controlSize(.small) }
+                Button { confirming = true } label: { Text("Submit…") }
+                    .buttonStyle(.borderedProminent).controlSize(.small).fixedSize()
+                    .help("Submit the review (⇧⌘↩)")
+                    .keyboardShortcut(.return, modifiers: [.command, .shift])
+                    .disabled(posting || (event == .comment && comments.isEmpty))
+            } else {
+                Button("Clear", role: .destructive) { review.clearPendingComments() }
+                    .controlSize(.small).fixedSize()
+                    .help("Remove all local review notes from this review")
+            }
         }
         .padding(.horizontal, 12).frame(height: 38)
         .background(Tint.info.opacity(0.06))
-        .onChange(of: ws.showSubmitReview) { if ws.showSubmitReview { confirming = true; ws.showSubmitReview = false } }
+        .onChange(of: ws.showSubmitReview) {
+            if ws.showSubmitReview {
+                if hasPR { confirming = true }
+                ws.showSubmitReview = false
+            }
+        }
         .popover(isPresented: $confirming, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(verbatim: "\(event.label) on #\(review.pullRequest?.number ?? 0)").font(.headline)
-                Text(verbatim: "Posts \(review.pendingForCurrentPR.count) line comments as \(ws.github.login ?? "your gh account"). Everyone on the pull request will see it.")
+                Text(verbatim: "Posts \(comments.count) line comments as \(ws.github.login ?? "your gh account"). Everyone on the pull request will see it.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 TextField("Summary (optional)", text: $summary, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...6)
                 if let error { Text(error).font(.caption).foregroundStyle(Tint.negative).textSelection(.enabled) }
@@ -316,11 +339,16 @@ struct PendingReviewBar: View {
                     Spacer()
                     Button("Cancel") { confirming = false }
                     Button("Post \(event.label)") { submit() }.buttonStyle(.borderedProminent)
-                        .disabled(event == .comment && summary.isEmpty && review.pendingForCurrentPR.isEmpty)
+                        .disabled(event == .comment && summary.isEmpty && comments.isEmpty)
                 }
             }
             .padding(14).frame(width: 380)
         }
+    }
+
+    private var countLabel: String {
+        let word = hasPR ? "comment" : "note"
+        return comments.count == 1 ? "1 \(word)" : "\(comments.count) \(word)s"
     }
 
     private func submit() {

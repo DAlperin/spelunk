@@ -34,7 +34,7 @@ struct PaletteView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: mode == .files ? "doc.text.magnifyingglass" : "command").foregroundStyle(.secondary)
-                TextField(mode == .files ? "Go to file   (@ symbol in file, # workspace symbol, :line)" : "Run a command",
+                TextField(mode == .files ? "Go to file   (@ symbol in file, # module::symbol, :line)" : "Run a command",
                           text: $ws.paletteQuery)
                     .textFieldStyle(.plain)
                     .font(.title3)
@@ -70,7 +70,10 @@ struct PaletteView: View {
         }
         .frame(width: 640)
         .floatingPanel()
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            if mode == .files && query.hasPrefix("#") { searchWorkspaceSymbols() }
+        }
         .onChange(of: ws.paletteQuery) {
             selection = 0
             if mode == .files && query.hasPrefix("#") { searchWorkspaceSymbols() }
@@ -79,7 +82,8 @@ struct PaletteView: View {
 
     private var emptyText: String {
         if mode == .files && query.hasPrefix("#") {
-            return ws.ra.status.isUsable ? "Type a symbol name" : "Workspace symbols need rust-analyzer (\(ws.ra.status.label.lowercased()))"
+            let q = String(query.dropFirst()).trimmingCharacters(in: .whitespaces)
+            return q.isEmpty ? "Type a symbol or module::item" : "No matching symbols"
         }
         return "No matches"
     }
@@ -185,20 +189,16 @@ struct PaletteView: View {
         symbolTask = Task {
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled else { return }
-            var out: [PaletteItem] = []
-            if ws.ra.status.isUsable, let syms = try? await ws.ra.workspaceSymbols(q) {
-                out = syms.prefix(100).map { s in
-                    PaletteItem(id: "\(s.location.id)#\(s.name)", title: s.name, subtitle: "\(s.location.path):\(s.location.displayLine)",
-                                detail: s.container, icon: "number") { [ws] in ws.open(s.location, edge: .manual, source: .rustAnalyzer) }
-                }
-            } else {
-                out = await ws.intel.syntaxDefinitions(name: q, near: ws.document?.path ?? "").prefix(50).map { loc in
-                    PaletteItem(id: loc.id, title: q, subtitle: "\(loc.path):\(loc.displayLine)", detail: "tree-sitter", icon: "number") { [ws] in
-                        ws.open(loc, edge: .manual, source: .treeSitter)
-                    }
+            let found = await ws.searchWorkspaceSymbols(q)
+            guard !Task.isCancelled else { return }
+            symbolResults = found.map { hit in
+                let detail = hit.container ?? (hit.source.precision < 5 ? hit.source.label : nil)
+                return PaletteItem(id: hit.id, title: hit.name,
+                                   subtitle: "\(hit.location.path):\(hit.location.displayLine)",
+                                   detail: detail, icon: "number") { [ws] in
+                    ws.open(hit.location, edge: .manual, source: hit.source)
                 }
             }
-            if !Task.isCancelled { symbolResults = out }
         }
     }
 
@@ -239,8 +239,9 @@ enum PaletteCommands {
         let hasReview = ws.review != nil
 
         add("Go to File…", nil, "⌘K", icon: "doc.text.magnifyingglass") { ws.palette = .files }
-        add("Go to Symbol in Workspace…", "rust-analyzer workspace symbols", icon: "number") {
+        add("Go to Symbol in Workspace…", "search #item or #module::item", icon: "number") {
             ws.palette = .files
+            ws.paletteQuery = "#"
         }
         add("Go Back", nil, "⌘[", icon: "chevron.left", when: !ws.backStack.isEmpty) { ws.goBack() }
         add("Go Forward", nil, "⌘]", icon: "chevron.right", when: !ws.forwardStack.isEmpty) { ws.goForward() }
@@ -314,7 +315,8 @@ enum PaletteCommands {
         }
         add("Submit GitHub Review…", "\(ws.review?.pendingForCurrentPR.count ?? 0) pending comments", icon: "paperplane",
             when: ws.review?.pullRequest != nil) { ws.showSubmitReview = true }
-        add("Close Review", ws.review?.target.label, icon: "xmark.circle", when: ws.activeReviewKey != nil) { ws.review = nil }
+        add("Copy Review Notes as Markdown", "\(ws.review?.activePendingComments.count ?? 0) notes", icon: "doc.on.doc",
+            when: !(ws.review?.activePendingComments.isEmpty ?? true)) { ws.copyReviewNotesMarkdown() }
 
         // Code paths
         add("Add Location to Code Path", nil, "⇧⌘T", icon: "plus", when: ws.document != nil) { ws.addCurrentToTrace() }
@@ -412,6 +414,18 @@ enum PaletteCommands {
         add("Reveal File in Finder", icon: "folder", when: ws.document != nil) {
             NSWorkspace.shared.activateFileViewerSelecting([ws.docs.url(for: ws.document!.path)])
         }
+        add("Open in External Editor", ws.document?.path, "⇧⌘E", icon: "square.and.pencil", when: ws.document != nil) {
+            ws.openInExternalEditor()
+        }
+        add(ws.showInspector ? "Hide Inspector" : "Show Inspector", nil, "⌥⌘I", icon: "sidebar.right") {
+            ws.showInspector.toggle()
+        }
+        add(ws.showSidebar ? "Hide Sidebar" : "Show Sidebar", nil, "⌥⌘S", icon: "sidebar.left") {
+            ws.showSidebar.toggle()
+        }
+        add("Zoom In", "Increase editor font size", "⌘+", icon: "plus.magnifyingglass") { Prefs.adjustFontSize(by: 1) }
+        add("Zoom Out", "Decrease editor font size", "⌘-", icon: "minus.magnifyingglass") { Prefs.adjustFontSize(by: -1) }
+        add("Actual Size", "Reset editor font size to 13 pt", "⌘0", icon: "textformat.size") { Prefs.resetFontSize() }
 
         // Tools
         add("Run cargo clippy", ws.clippy.scope, icon: "stethoscope") { ws.clippy.run() }

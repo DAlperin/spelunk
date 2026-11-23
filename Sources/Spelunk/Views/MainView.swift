@@ -140,6 +140,14 @@ struct MainView: View {
                         .inspectorColumnWidth(min: 280, ideal: 360, max: 560)
                 }
         }
+        .onChange(of: ws.showSidebar) {
+            let target: NavigationSplitViewVisibility = ws.showSidebar ? .all : .detailOnly
+            if columns != target { columns = target }
+        }
+        .onChange(of: columns) {
+            let shown = columns != .detailOnly
+            if ws.showSidebar != shown { ws.showSidebar = shown }
+        }
         .toolbar { MainToolbar(ws: ws, showInspector: $ws.showInspector) }
         .navigationTitle(ws.worktrees.isLinked ? "\(ws.worktrees.repositoryName) — \(ws.worktrees.current?.name ?? ws.name)" : ws.name)
         .sheet(isPresented: $ws.showRuleWriter) { RuleWriterSheet(ws: ws) }
@@ -232,7 +240,7 @@ struct MainToolbar: ToolbarContent {
             Button { ws.openAsk() } label: { Label("Ask", systemImage: "sparkles").labelStyle(.titleAndIcon) }.help("Ask Claude (⌘L)")
             Button { ws.addCurrentToTrace() } label: { Label("Trace", systemImage: "point.topleft.down.to.point.bottomright.curvepath").labelStyle(.titleAndIcon) }
                 .help("Add the cursor location to the code path (⇧⌘T)")
-            Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }.help("Toggle the inspector")
+            Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }.help("Toggle the inspector (⌥⌘I)")
         }
     }
 }
@@ -372,7 +380,7 @@ struct EditorColumn: View {
             if let peek = ws.peek {
                 PeekDrawer(ws: ws, state: peek)
             }
-            if let r = ws.review, r.pullRequest != nil {
+            if let r = ws.review, r.pullRequest != nil || !r.activePendingComments.isEmpty {
                 Divider()
                 PendingReviewBar(ws: ws, review: r)
             }
@@ -448,16 +456,32 @@ struct BreadcrumbBar: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "externaldrive").foregroundStyle(.secondary)
-            Text(ws.name).foregroundStyle(.secondary)
+            BreadcrumbDirMenu(ws: ws, directory: "", label: ws.name, icon: "externaldrive")
             if let d = ws.document {
-                ForEach(Array(d.path.split(separator: "/").enumerated()), id: \.offset) { _, c in
+                let parts = d.path.split(separator: "/").map(String.init)
+                ForEach(Array(parts.enumerated()), id: \.offset) { idx, part in
+                    let isFile = idx == parts.count - 1
+                    let parentDir = idx == 0 ? "" : parts[0..<idx].joined(separator: "/")
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
-                    Text(String(c)).foregroundStyle(.secondary)
+                    if isFile {
+                        BreadcrumbDirMenu(ws: ws, directory: parentDir, label: part, currentFile: d.path, isFile: true)
+                    } else {
+                        let dirPath = parts[0...idx].joined(separator: "/")
+                        BreadcrumbDirMenu(ws: ws, directory: dirPath, label: part)
+                    }
                 }
                 OutlineCrumb(ws: ws, document: d)
             }
             Spacer()
+            if ws.document != nil {
+                Button { ws.openInExternalEditor() } label: {
+                    Image(systemName: "square.and.pencil")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help("Open in External Editor (⇧⌘E)")
+            }
             if ws.document?.language == .markdown {
                 Picker("", selection: Binding(get: { ws.showsMarkdownPreview }, set: { ws.setMarkdownPreview($0) })) {
                     Text("Preview").tag(true)
@@ -472,6 +496,83 @@ struct BreadcrumbBar: View {
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(height: 28)
+    }
+}
+
+/// Interactive breadcrumb segment: clicking a folder or file name lists sibling files in that
+/// folder so you can jump to adjacent files without leaving the editor.
+private struct BreadcrumbDirMenu: View {
+    @Bindable var ws: Workspace
+    let directory: String
+    let label: String
+    var icon: String? = nil
+    var currentFile: String? = nil
+    var isFile = false
+
+    private var entries: (dirs: [String], files: [String]) {
+        let prefix = directory.isEmpty ? "" : directory + "/"
+        var dirs: Set<String> = []
+        var files: [String] = []
+        for p in ws.allFiles {
+            guard prefix.isEmpty || p.hasPrefix(prefix) else { continue }
+            let rest = prefix.isEmpty ? p[...] : p.dropFirst(prefix.count)
+            if let slash = rest.firstIndex(of: "/") {
+                dirs.insert(String(rest[..<slash]))
+            } else if !rest.isEmpty {
+                files.append(p)
+            }
+        }
+        return (dirs.sorted { $0.localizedStandardCompare($1) == .orderedAscending },
+                files.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
+    }
+
+    var body: some View {
+        Menu {
+            let list = entries
+            if !list.files.isEmpty {
+                ForEach(list.files.prefix(80), id: \.self) { file in
+                    Button {
+                        ws.open(CodeLocation(path: file, range: SourceRange(line: 0)), reason: .browse)
+                    } label: {
+                        let name = file.lastPathComponent
+                        if file == currentFile {
+                            Label(name, systemImage: "checkmark")
+                        } else if let r = ws.review, let rf = r.files.first(where: { $0.path == file }) {
+                            Label(name, systemImage: r.fileTier(rf).glyph)
+                        } else {
+                            Text(verbatim: name)
+                        }
+                    }
+                }
+            }
+            if !list.dirs.isEmpty {
+                if !list.files.isEmpty { Divider() }
+                ForEach(list.dirs.prefix(40), id: \.self) { dir in
+                    let subPath = directory.isEmpty ? dir : "\(directory)/\(dir)"
+                    Button {
+                        ws.sidebarTab = .files
+                        ws.treeExpanded.insert(subPath)
+                        if let first = ws.allFiles.first(where: { $0.hasPrefix(subPath + "/") }) {
+                            ws.open(CodeLocation(path: first, range: SourceRange(line: 0)), reason: .browse)
+                        }
+                    } label: {
+                        Label(dir + "/", systemImage: "folder")
+                    }
+                }
+            }
+            if list.files.isEmpty && list.dirs.isEmpty {
+                Text("No files")
+            }
+        } label: {
+            HStack(spacing: 4) {
+                if let icon { Image(systemName: icon).foregroundStyle(.secondary) }
+                Text(label).foregroundStyle(isFile ? .primary : .secondary)
+            }
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(isFile ? "Switch to a sibling file in \(directory.isEmpty ? ws.name : directory)" : "Browse files in \(directory.isEmpty ? ws.name : directory)")
     }
 }
 
@@ -636,8 +737,8 @@ struct StatusBar: View {
             KeyCap("J"); KeyCap("K"); if labels { Text("hunk") }
             KeyCap(vim ? "]u" : "⇧J"); if labels { Text("next important") }
             KeyCap(vim ? "␣v" : "V"); if labels { Text("viewed") }
+            KeyCap("C"); if labels { Text(ws.review?.pullRequest != nil ? "comment" : "note") }
             if ws.review?.pullRequest != nil {
-                KeyCap("C"); if labels { Text("comment") }
                 if vim { KeyCap("]t"); KeyCap("[t") } else { KeyCap("N"); KeyCap("P") }
                 if labels { Text("thread") }
             }

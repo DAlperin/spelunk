@@ -25,8 +25,29 @@ private struct Note: View {
 }
 
 private struct GeneralSettings: View {
+    @AppStorage(Prefs.Key.externalEditor) var externalEditor = "auto"
+    @AppStorage(Prefs.Key.externalEditorCustom) var externalEditorCustom = ""
+    @State private var detectedEditor = "…"
+
     var body: some View {
         Form {
+            Section("External Editor") {
+                Picker("Open files in (⇧⌘E)", selection: $externalEditor) {
+                    ForEach(ExternalEditorPreset.allCases) { p in
+                        Text(p.label).tag(p.rawValue)
+                    }
+                }
+                if externalEditor == ExternalEditorPreset.auto.rawValue {
+                    Note("Detected: \(detectedEditor)")
+                } else if externalEditor == ExternalEditorPreset.custom.rawValue {
+                    TextField("Command", text: $externalEditorCustom, prompt: Text("zed {path}:{line}:{col}"))
+                        .font(.body.monospaced())
+                    Note("Placeholders: {path}, {line}, and {col}.")
+                }
+            }
+            .task {
+                detectedEditor = ExternalEditor.detectedPreset()?.label ?? "macOS Default App"
+            }
             Section("Review rules") {
                 HStack {
                     Button("Edit My Rules…") { RulesFiles.openUserRules() }
@@ -62,9 +83,12 @@ private struct EditorSettings: View {
         Form {
             Section("Text") {
                 Stepper(value: $fontSize, in: 9...24) { Text(verbatim: "Font size: \(Int(fontSize)) pt") }
+                    .onChange(of: fontSize) { Prefs.notifyEditorStyleChanged() }
                 Stepper(value: $lineSpacing, in: 1.0...1.8, step: 0.04) { Text(verbatim: String(format: "Line spacing: %.2f", lineSpacing)) }
+                    .onChange(of: lineSpacing) { Prefs.notifyEditorStyleChanged() }
                 Stepper(value: $tabWidth, in: 1...8) { Text(verbatim: "Tab width: \(tabWidth) spaces") }
-                Note("Text settings apply when a file is next opened.")
+                    .onChange(of: tabWidth) { Prefs.notifyEditorStyleChanged() }
+                Note("Changes apply immediately. You can also zoom with ⌘+, ⌘− and ⌘0.")
             }
             Section("Review aids") {
                 Toggle("Draw the selected hunk's boundary", isOn: $hunkBoundary)
