@@ -35,6 +35,8 @@ struct CodeView: NSViewRepresentable {
         tv.isAutomaticDashSubstitutionEnabled = false
         tv.isAutomaticTextReplacementEnabled = false
         tv.isGrammarCheckingEnabled = false
+        // The text is read-only, so Writing Tools' rewrite offers on a selection have nothing to act on.
+        tv.writingToolsBehavior = .none
         tv.insertionPointColor = NSColor.controlAccentColor
         tv.delegate = context.coordinator
         tv.isSelectable = true

@@ -282,6 +282,11 @@ in the browser. The Preview / Source switch above the editor, or ⇧⌘M, shows 
 Opening a markdown file at a line (a search result, a code path step) shows the source at that line.
 A review's diff on a markdown file shows on the source; Off shows the rendered page.
 
+⌘F opens a find bar above the rendered page. Every match is highlighted and the current one is
+solid; Return and ⌘G move to the next, ⇧Return and ⇧⌘G to the previous, and a match inside a
+collapsed `<details>` opens it. Matching ignores case. Escape or Done closes the bar and leaves the
+current match selected.
+
 ### Whitespace
 
 Review diffs ignore whitespace by default (`git diff -w`, `jj diff --ignore-all-space`): hunks that

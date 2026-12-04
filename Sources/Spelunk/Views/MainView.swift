@@ -424,7 +424,7 @@ struct EditorColumn: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if ws.showsMarkdownPreview {
-                    MarkdownView(ws: ws, document: doc)
+                    MarkdownPreview(ws: ws, document: doc)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     CodeView(ws: ws, document: doc)

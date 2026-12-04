@@ -3,23 +3,45 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
 
+/// A markdown file rendered as a page, with a find bar (⌘F) above it.
+struct MarkdownPreview: View {
+    let ws: Workspace
+    let document: SourceDocument
+    @State private var find = PageFind()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if find.visible {
+                PageFindBar(find: find)
+                Divider()
+            }
+            MarkdownView(ws: ws, document: document, find: find)
+        }
+    }
+}
+
 /// A markdown file rendered as a page. Images and other relative references load from the
 /// repository; links to repository files open them in the editor, and web links open in the browser.
 /// The page runs no scripts of its own.
 struct MarkdownView: NSViewRepresentable {
     let ws: Workspace
     let document: SourceDocument
+    let find: PageFind
 
-    func makeCoordinator() -> Coordinator { Coordinator(ws: ws) }
+    func makeCoordinator() -> Coordinator { Coordinator(ws: ws, find: find) }
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(context.coordinator.files, forURLScheme: RepoFileScheme.name)
         config.defaultWebpagePreferences.allowsContentJavaScript = false
-        let web = WKWebView(frame: .zero, configuration: config)
+        // The page is read-only, so Writing Tools' rewrite offers on a selection have nothing to act on.
+        config.writingToolsBehavior = .none
+        let web = FindableWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.underPageBackgroundColor = Theme.background
         web.allowsMagnification = true
+        web.find = find
+        find.web = web
         context.coordinator.show(document, in: web)
         return web
     }
@@ -32,14 +54,16 @@ struct MarkdownView: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate {
         var ws: Workspace
+        let find: PageFind
         let files: RepoFileScheme
         private var shown: (path: String, html: String)?
         private var restoreScroll: Double?
         /// A `#fragment` to scroll to once the page loads.
         var pendingFragment: String?
 
-        init(ws: Workspace) {
+        init(ws: Workspace, find: PageFind) {
             self.ws = ws
+            self.find = find
             files = RepoFileScheme(root: ws.root)
         }
 
@@ -69,6 +93,7 @@ struct MarkdownView: NSViewRepresentable {
                 let id = f.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'")
                 web.evaluateJavaScript("document.getElementById('\(id)')?.scrollIntoView()")
             }
+            find.pageLoaded()
         }
 
         func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -205,6 +230,8 @@ enum MarkdownPage {
         img { max-width: 100%; }
         del { color: var(--muted); }
         details > summary { cursor: pointer; }
+        ::highlight(spelunk-find) { background-color: rgba(255, 204, 0, 0.35); }
+        ::highlight(spelunk-find-current) { background-color: #ffcc00; color: #000; }
         .footnotes { font-size: 0.875em; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
         \(tokens)
         """

@@ -237,6 +237,14 @@ final class DebugBridge {
                     NSApp.postEvent(e, atStart: false)
                 }
             }
+        case "findcmd":
+            // findcmd show|next|prev|selection: an Edit › Find command, as its menu item sends it
+            let a: [String: NSTextFinder.Action] = ["show": .showFindInterface, "next": .nextMatch, "prev": .previousMatch, "selection": .setSearchString]
+            if let action = a[arg] { FindCommand.send(action, in: mainWindow) }
+        case "findstate":
+            if let f = mainWindow?.contentView?.firstSubview(ofType: FindableWebView.self)?.find {
+                Log.debug("findstate visible=\(f.visible) query=\(f.query) \(f.current)/\(f.count)")
+            }
         case "focuseditor": mainWindow.map { $0.makeFirstResponder($0.contentView?.firstSubview(ofType: SourceTextView.self)) }
         case "responder":
             if let r = mainWindow?.firstResponder {

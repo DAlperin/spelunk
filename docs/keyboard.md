@@ -18,6 +18,9 @@ These work in any repository window.
 | ⌘K | Go to File… | Navigate |
 | ⇧⌘K | Command Palette… | Navigate |
 | ⌘P | Filter File Tree (switches to the Files tab and focuses its filter) | Navigate |
+| ⌘F | Find… in the open file: the code view's find bar, or the find bar above a rendered markdown page | Edit › Find |
+| ⌘G / ⇧⌘G | Find Next / Find Previous | Edit › Find |
+| ⌘E | Use Selection for Find | Edit › Find |
 | ⇧⌘F | Find in Repository… (the Search tab with its field focused, filled with the selected text when it is on one line) | Navigate |
 | ⌥⌘← / ⌥⌘→ | Fold / Unfold Function at the cursor | Navigate |
 | ⇧⌥⌘← / ⇧⌥⌘→ | Fold / Unfold All Functions | Navigate |

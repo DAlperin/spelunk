@@ -191,6 +191,7 @@ fatal. The conventions that follow from it:
 | `Palette.swift` | File and command palettes |
 | `ReviewPalette.swift` | The review picker |
 | `WorktreeSwitcher.swift` | The toolbar's worktree button and the switcher it opens |
+| `PageFind.swift` | Find in a rendered markdown page (the find bar and the script that highlights matches), and the Edit › Find commands that route ⌘F to the code view or the page |
 | `PeekDrawer.swift` | The peek drawer under the editor, its text view, and the Peek affordance on context pane rows |
 | `Vim.swift` | Vim navigation for the code view |
 | `SettingsView.swift` | The Settings window |

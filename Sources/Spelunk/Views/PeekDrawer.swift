@@ -125,6 +125,7 @@ struct PeekCodeView: NSViewRepresentable {
         tv.isSelectable = true
         tv.isRichText = false
         tv.allowsUndo = false
+        tv.writingToolsBehavior = .none
         tv.drawsBackground = true
         tv.backgroundColor = Theme.background
         tv.textContainerInset = NSSize(width: 8, height: 6)

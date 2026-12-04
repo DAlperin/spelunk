@@ -41,6 +41,16 @@ struct SpelunkApp: App {
                 Button("Fetch All Remotes") { if let ws = model.workspace { Task { await ws.scm.fetchAllRemotes() } } }
                     .disabled(model.workspace?.vcs.kind != .jj)
             }
+            CommandGroup(after: .pasteboard) {
+                Divider()
+                Menu("Find") {
+                    Button("Find…") { FindCommand.send(.showFindInterface) }.keyboardShortcut("f")
+                    Button("Find Next") { FindCommand.send(.nextMatch) }.keyboardShortcut("g")
+                    Button("Find Previous") { FindCommand.send(.previousMatch) }.keyboardShortcut("g", modifiers: [.command, .shift])
+                    Button("Use Selection for Find") { FindCommand.send(.setSearchString) }.keyboardShortcut("e")
+                }
+                .disabled(model.workspace?.document == nil)
+            }
             CommandGroup(after: .toolbar) {
                 Button(model.workspace?.showSidebar == false ? "Show Sidebar" : "Hide Sidebar") {
                     model.workspace?.showSidebar.toggle()
