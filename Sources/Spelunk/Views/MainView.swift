@@ -198,20 +198,7 @@ struct MainToolbar: ToolbarContent {
                 .disabled(ws.forwardStack.isEmpty).help("Forward (⌘])")
         }
         ToolbarItemGroup(placement: .principal) {
-            Menu {
-                Text(ws.root.path)
-                if ws.vcs.kind != .none { Text(verbatim: "\(ws.vcs.kind.rawValue) \(ws.vcs.revision) \(ws.vcs.description)") }
-                Divider()
-                Button("Restart \(ws.activeServer.spec.name)") { ws.activeServer.restart() }
-                Button("Run cargo clippy") { ws.clippy.run() }
-                Button("Generate SCIP index") { ws.scip.generate(revision: ws.vcs.revision, sourceFiles: ws.allFiles) }
-                Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([ws.root]) }
-            } label: {
-                Label(ws.worktrees.repositoryName, systemImage: "shippingbox").labelStyle(.titleAndIcon)
-            }
-            .help("Repository")
-            if ws.worktrees.checkouts.count > 1 { WorktreeChip(ws: ws) }
-            if ws.vcs.kind == .jj { BookmarkChip(ws: ws) }
+            LocationBar(ws: ws)
 
             ReviewTargetMenu(ws: ws, showPicker: $showReviewPicker)
                 .popover(isPresented: $showReviewPicker) { ReviewPicker(ws: ws, dismiss: { showReviewPicker = false }) }
@@ -237,11 +224,54 @@ struct MainToolbar: ToolbarContent {
             }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { ws.openAsk() } label: { Label("Ask", systemImage: "sparkles").labelStyle(.titleAndIcon) }.help("Ask Claude (⌘L)")
-            Button { ws.addCurrentToTrace() } label: { Label("Trace", systemImage: "point.topleft.down.to.point.bottomright.curvepath").labelStyle(.titleAndIcon) }
+            Button { ws.openAsk() } label: { Label("Ask", systemImage: "sparkles") }.help("Ask Claude (⌘L)")
+            Button { ws.addCurrentToTrace() } label: { Label("Trace", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
                 .help("Add the cursor location to the code path (⇧⌘T)")
             Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }.help("Toggle the inspector (⌥⌘I)")
         }
+    }
+}
+
+/// Where the window is, as one control: the repository, then its worktree when it has more than one
+/// checkout, then the jj bookmark `@` is on. Each part opens its own menu or switcher.
+struct LocationBar: View {
+    @Bindable var ws: Workspace
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Menu {
+                Text(ws.root.path)
+                if ws.vcs.kind != .none { Text(verbatim: "\(ws.vcs.kind.rawValue) \(ws.vcs.revision) \(ws.vcs.description)") }
+                Divider()
+                Button("Restart \(ws.activeServer.spec.name)") { ws.activeServer.restart() }
+                Button("Run cargo clippy") { ws.clippy.run() }
+                Button("Generate SCIP index") { ws.scip.generate(revision: ws.vcs.revision, sourceFiles: ws.allFiles) }
+                Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([ws.root]) }
+            } label: {
+                Label(ws.worktrees.repositoryName, systemImage: "shippingbox").labelStyle(.titleAndIcon)
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .help("Repository")
+            if ws.worktrees.checkouts.count > 1 {
+                separator
+                WorktreeChip(ws: ws)
+            }
+            if ws.vcs.kind == .jj {
+                separator
+                BookmarkChip(ws: ws)
+            }
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.primary)
+        .fixedSize()
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.1)))
+    }
+
+    private var separator: some View {
+        Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.horizontal, 6)
     }
 }
 

@@ -61,10 +61,11 @@ SCIP index if there is one, starts the working-copy review, and opens `README.md
   going, or how many finished since you last looked.
 - The file's outline opens from the last item of the breadcrumb bar, and cargo clippy's problems
   from the status bar.
-- The toolbar has Back (hold it for the trail of places you have been) and Forward, a repository
-  menu (restart the language server, run cargo clippy, generate the SCIP index, reveal in Finder),
-  the review menu, the diff picker (Off, Inline, Split) while a reviewed file is open, and Ask and
-  Trace buttons.
+- The toolbar has Back (hold it for the trail of places you have been) and Forward; one control
+  that names where the window is: the repository (its menu restarts the language server, runs cargo
+  clippy, generates the SCIP index and reveals the folder in Finder), then the worktree when there is
+  more than one checkout, then the jj bookmark; the review menu, the diff picker (Off, Inline, Split)
+  while a reviewed file is open, and the Ask and Trace buttons.
 
 ## Reading code
 
@@ -110,7 +111,7 @@ History has two sections:
 
 ### Switching bookmarks
 
-In a jj repository the toolbar button next to the repository name shows the bookmark `@` is on and,
+In a jj repository the last part of the toolbar's repository control shows the bookmark `@` is on and,
 when there is one, how many commits that bookmark's newest copy has that `@` lacks:
 `master-next@upstream · 164 behind`. For a local bookmark, the count is against its copy on a remote
 (`upstream` before `origin`). The bookmark is the one you last switched to, as long as the commit it
